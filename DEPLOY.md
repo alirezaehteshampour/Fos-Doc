@@ -264,9 +264,9 @@ For deployment issues, contact the FOS development team.
 
 ## Current documentation artifacts
 
-The committed `public/whitepaper.pdf` and `public/whitepaper.tex` are the Robinhood/three-plan edition. Deploy both with the other public assets. Prior editions remain in Git history and are not published. Regenerate artifacts before deployment with `npm run whitepaper:build` in the prepared cloud environment, then run `npm run docs:check`, `npm run lint`, and `npm run build`. A production Node/Docker host needs only the committed artifacts, not a LaTeX installation.
+Deploy the committed `public/whitepaper.pdf` with the public assets. Editable LaTeX remains at `whitepaper/whitepaper.tex` in Git and is not a public download. The paper describes Robinhood, drand evmnet, public finalization, seven-day contribution recovery, recurring free positions, and independent referral plans. Prior editions remain in Git history and are not published. Regenerate artifacts before deployment with `npm run whitepaper:build` in the prepared cloud environment, then run `npm run docs:check`, `npm run lint`, and `npm run build`. A production Node/Docker host needs only the committed artifacts, not a LaTeX installation.
 
-Inter is vendored with its license; Google Fonts egress is not required. Gemini chat requires HTTPS access to `generativelanguage.googleapis.com`. A Git push updates repository content; the hosted site changes only when its configured deployment pipeline completes. Verify `/docs/referral`, `/docs/whitepaper`, `/whitepaper.pdf`, and `/whitepaper.tex` on the actual deployment.
+Inter is vendored with its license; Google Fonts egress is not required. Gemini chat requires HTTPS access to `generativelanguage.googleapis.com`. A Git push updates repository content; the hosted site changes only when its configured deployment pipeline completes. Verify `/docs/referral`, `/docs/whitepaper`, `/whitepaper.pdf`, on the actual deployment. `/whitepaper.tex` must return 404. Remove stale files when synchronizing public assets; do not copy new files over an old public directory without removing obsolete assets.
 
 ## Hosting only the documentation under /document
 
@@ -297,3 +297,8 @@ Use the actual documentation upstream port. Do not route missing documentation a
 Proxy the exact `/document` URL too. Do not force it to `/document/`: Next.js canonicalizes the trailing slash back to `/document`, so forcing a slash in Nginx would create a redirect loop.
 
 After deployment, check the whitepaper iframe and both PDF links, logo images on homepage/docs/research, mobile navigation, and an actual search. Historical `/document/archive/whitepaper-2025.pdf` and `/document/docs/archive_legacy/...` must return 404. Old research bookmarks redirect to the current report; old article content is not published.
+
+
+## AI deployment configuration
+
+The server uses **Google Gemini 2.5 Flash**, not OpenAI. Configure `GEMINI_API_KEY` securely in this documentation service's runtime and allow outbound HTTPS to `generativelanguage.googleapis.com`. Do not use a `NEXT_PUBLIC_` variable for the key. Restart the documentation process after changing runtime configuration. A key configured for another service does not configure this one. The generated knowledge includes the current ProcessorV2 mechanics and recovery rules; bounded conversation history is passed as user/model messages. Validate with a real FOS question after deployment. Local route/provider-mock checks do not establish a successful paid provider response.

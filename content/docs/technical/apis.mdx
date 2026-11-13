@@ -1,41 +1,37 @@
 ---
 title: APIs & Data Models
-description: Implemented documentation APIs and contract integration models
+description: Documentation search and Gemini chat APIs, cycle indexing, and drand evidence
 ---
 
 # APIs & Data Models
 
-## Routes implemented in this repository
+## Implemented documentation routes
+
+All paths below are relative to the documentation mount, normally `/document`.
 
 | Endpoint | Method | Behavior |
 | :--- | :--- | :--- |
-| `/api/search` | GET | Static Fumadocs/Orama documentation search index |
-| `/api/chat` | POST | Gemini response to JSON containing a string `message` |
+| `/api/search` | GET | Fumadocs/Orama current-document search index |
+| `/api/chat` | POST | Google Gemini answer using current FOS documentation and bounded conversation context |
 
-Chat requires `GEMINI_API_KEY` and outbound HTTPS to `generativelanguage.googleapis.com`. It uses `gemini-2.5-flash`. Without credentials it returns a configuration error. The assistant is informational; it cannot verify contract deployment, sign transactions, or supply legal/financial advice.
+Chat accepts a nonempty `message` of up to 2,000 characters and optional `history` containing up to 10 user/assistant messages, each up to 2,000 characters and at most 12,000 characters together. The provider model is `gemini-2.5-flash`. `GEMINI_API_KEY` must be configured server-side, with HTTPS access to `generativelanguage.googleapis.com`. Invalid input returns 400, missing configuration 503, and provider failure 502. The assistant cannot sign transactions, inspect live balances, verify a deployment, or replace professional advice.
 
-Older `/api/*.php`, `/status`, `/allowlist/proof`, and `/allocation/:wallet` examples are not implemented by this Next.js site. Do not present them as deployed endpoints.
+## Main-application indexing models
 
-## Main-application integration models
+These fields describe information to expose, not a complete contract tuple layout or a published REST API.
 
-These are recommended indexing fields, not published contract tuple signatures or confirmed REST APIs.
-
-| Model | Important fields |
+| Model | Fields |
 | :--- | :--- |
-| Referral user | chain ID, wallet, isRegistered, userTier, referredBy, referralCount, totalEarned, pendingWithdrawals |
-| Collectible | chain ID, FOSNFT address, token ID, collection type, cycle ID, collectible position, original purchaser, weight, transaction hash |
-| Cycle | collection type, cycle ID, stored capacity/contribution/group rules, collectible count, pool balance, request correlation, finalization status |
-| Allocation | cycle ID, selected collectible, recipient, allocated ETH, transfer outcome, claim transaction |
-| Certificate | Verify address, token ID, originType, originContract, originId, initial recipient, current owner, getStatus result |
+| Referral user | chain, wallet, registration, plan, fixed direct referrer, direct count, cumulative commissions, deferred balance |
+| Collectible | contract, token ID, collection/cycle, position, recorded purchaser, weight, mint transaction |
+| Cycle | stored capacity/contribution/groups, weighted positions, count, closure time, committed beacon round, scheduled time, pending/finalized/refunded state |
+| Allocation or refund | cycle, mint record, recorded recipient, amount, direct-transfer result, deferred amount, claim receipt |
+| Certificate | Verify contract, token, origin, initial recipient, current owner, status |
 
-Confirm every indexed transaction against the correct chain, contract address/version, and successful receipt. Avoid double-counting repeated events or CCIP deliveries. Display nominal USD calculations separately from actual ETH accounting.
+Confirm receipts on the correct chain and contract. Deduplicate events and do not combine a refund with allocations for the same cycle. Distinguish nominal dollar labels from actual ETH amounts.
 
-## Terminology
+## Public beacon and contract references
 
-- **VRF:** verifiable randomness produced on the specified Base integration.
-- **CCIP:** messaging carrying a cycle request/result between Base and Robinhood.
-- **Collectible:** a registered cycle entry associated with a mint; uniqueness of selection is at collectible level.
-- **Deferred payment:** owed ETH recorded for a later `claim()` after direct transfer fails.
-- **Origin certificate:** a separate Verify NFT; issuance and active status are distinct.
+The keeper reads `getPendingDraws`, fetches the exact committed evmnet signature from drand infrastructure, and submits `finalizeDraw`. `selectWinners` supports result reproduction, while `refundRound` and `claim` handle their specified recovery paths. Exact parameters and byte encodings must come from verified code and ABI.
 
-See [network metadata](/docs/protocol/platform) and [contract reference](/docs/technical/smart-contracts).
+The beacon's deployment-fixed public key and on-chain verification authenticate a signature; an HTTP response alone is not proof of a valid finalization. A failed signature fetch should leave the cycle pending and permit later retry by any caller.

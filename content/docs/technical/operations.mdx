@@ -1,0 +1,45 @@
+---
+title: Keeper & Funding Operations
+description: Separate reserves, public finalization delivery, monitoring, and recovery
+---
+
+# Keeper & Funding Operations
+
+## Two separate ETH budgets
+
+| Location | Purpose | Effect of insufficient funds |
+| :--- | :--- | :--- |
+| FOSNFT contract | Pay the pool contribution of each free position | The affected cycle stops at the free position until FOSNFT is funded |
+| Keeper transaction wallet | Pay network gas for finalization transactions | Automatic submission pauses; other callers can still finalize with their own gas |
+
+Cycle contributions already reside in ProcessorV2. Routine finalization does not require an extra deposit into ProcessorV2. Do not use allocation pools or deferred liabilities as an operating budget.
+
+## FOSNFT reserve management
+
+In the reported configuration, positions 5 and 10 of every cycle in each collection require funded contributions. The first four paid mints cannot cover position 5 by themselves. Keep a carried reserve and enough additional funding for several future cycles across all three collections. The contract's withdrawable display protects remaining free positions in active cycles only.
+
+The supplied Buddy test example records **0.00000018 ETH** in admin fees from 18 paid positions and **0.00000038 ETH** in contributions for two free positions: a **0.00000020 ETH shortfall per cycle**. These are test-configuration amounts, not production prices. A reported initial top-up is not a verified current balance. Inspect current prices, contribution settings, active cycles, and actual FOSNFT balance before withdrawing or topping up. See [economics](/docs/market-insights/economics).
+
+## Keeper cycle
+
+The supplied service is a Node.js program, `keeper.js`, run as a persistent system service. It starts with the server and restarts five seconds after exit. Every four seconds it:
+
+1. Reads `getPendingDraws` for closed cycles and their committed beacon rounds.
+2. Requests the exact evmnet signature from public drand infrastructure such as `api.drand.sh`.
+3. Waits and retries when the beacon is not published or the chain's time check is not satisfied.
+4. Submits `finalizeDraw` with the signature, paying network gas from its configured wallet.
+5. Records pending count, last completion, errors, wallet balance, and estimated funded finalizations in its status file for the admin panel and monitor.
+
+Another caller may finish a cycle first. Treat that race as a state refresh, not a different selection. Temporary RPC/API failures retry in later cycles. Repeated identical per-cycle errors are deduplicated in the supplied logging behavior. The keeper transports public data; it cannot choose a different valid signature or recipient result.
+
+## Gas budget and monitoring
+
+The supplied observations estimate **1.3–1.6 million gas** per finalization and roughly **0.000026–0.000033 ETH** at the observed gas price. These are reported samples, not independently reproduced measurements or fixed charges. A working reserve for about 20 finalizations was estimated at approximately **0.0007 ETH**. Calculate the actual budget from live estimates and gas price.
+
+The admin panel shows wallet balance and estimated remaining finalizations. A monitoring script checks the status file every five minutes and sends configured operator alerts for stale keeper status, repeated completion errors, fewer than five funded finalizations, and unusually old pending cycles. Alert delivery depends on the deployed monitoring and mail configuration; these services are outside this documentation repository.
+
+## Public completion and recovery
+
+A funded keeper is the usual delivery path. After 90 seconds, the main app attempts mint-assisted completion; after three minutes, it exposes a user action when the signature exists. Any independent client may call the public finalization function once its contract conditions are met. All callers pay their own gas and obtain the same deterministic selection for the same committed signature and stored cycle.
+
+After seven days, a closed and unfinalized cycle is eligible for `refundRound`, which returns pool contributions rather than admin fees or gas. It requires an explicit transaction and has no dedicated app button in the supplied implementation. Once refunded, the cycle cannot be finalized. See [mechanics](/docs/protocol/mechanics) for exact conditions and deferred claims.

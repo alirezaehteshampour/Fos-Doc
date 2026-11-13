@@ -2,174 +2,189 @@
 
 # FOS Protocol Overview
 
-FOS offers **Fos Digital Collectibles** as NFT consumer products, with protocol-defined **promotional distributions**, an independent referral program, and authenticity certificates on **Robinhood Chain**. Base remains the randomness-service chain in the supplied architecture: Chainlink VRF produces the random result there, and Chainlink CCIP carries requests and responses between Base and Robinhood.
+FOS offers **Fos Digital Collectibles** with protocol-defined **promotional distributions**, independent single-level referral plans, and optional authenticity certificates on **Robinhood Chain**. ProcessorV2 verifies the committed **drand evmnet** signature on-chain and deterministically selects eligible mint records.
 
-## Independent components
+## Components
 
 | Component | Responsibility |
 | :--- | :--- |
-| FOSNFT | Mint the collectible, receive payment, retain admin fees, and fund free positions |
-| Processor | Register collectibles, manage collection cycles, select recipients, and process allocations |
-| Referral | Register one account per wallet, maintain direct referrals, sell plans, and handle upgrades |
-| Verify | Issue a separate ERC-721 authenticity certificate and expose its current status |
+| FOSNFT | Mint collectibles, retain admin fees, and fund free positions |
+| ProcessorV2 | Store cycles, verify beacon signatures, select records, and process allocations or eligible refunds |
+| Referral | Register users, maintain their fixed direct referrer, and process plans and upgrades |
+| Verify | Issue separate ERC-721 authenticity certificates and expose their current status |
 
-Referral registration is independent of NFT minting and selection processes. Verify integrations are optional and require explicit authorization.
+The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
 
-## Collection economics
+## Collection accounting
 
-| Collection | Type ID | Nominal price | Admin fee | Admin per paid mint | Pool contribution per collectible | Full 500-collectible pool |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Buddy | 3 | $3 | 5% | $0.15 | $2.85 | $1,425 |
-| Samurai | 13 | $13 | 3% | $0.39 | $12.61 | $6,305 |
-| Noble | 25 | $25 | 2% | $0.50 | $24.50 | $12,250 |
+| Collection | Type ID | Nominal label | Admin fee | Admin per paid mint | Pool contribution per position |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Buddy | 3 | $3 | 5% | $0.15 | $2.85 |
+| Samurai | 13 | $13 | 3% | $0.39 | $12.61 |
+| Noble | 25 | $25 | 2% | $0.50 | $24.50 |
 
-Dollar amounts describe the product model, not a dollar-denominated contract balance or guaranteed allocation. Payments and allocations use native ETH. Read the configured on-chain price before sending a transaction; the production USD-to-ETH conversion policy is not supplied in the contract specification.
+Dollar labels are product examples. Contract payments, contributions, allocations, and refunds use native ETH at the configured prices, with integer rounding. Read the selected cycle's settings before signing.
 
-Each collection has independent 500-collectible cycles. Positions 10, 100, 200, 300, and 400 are gas-only for the buyer, with their pool contributions funded from FOSNFT. Collectibles 1–100 carry double selection weight; collectibles 101–500 carry ordinary weight.
+In the reported configuration, positions 5 and 10 are gas-only in every cycle, funded from FOSNFT reserves. The first five positions have double weight. Each selected record is removed with all its entries; distinct mint records owned by the same wallet can receive separate allocations.
 
-## Allocation rules
+The first selected record receives 50% of the pool, six receive 5% each, and ten receive 2% each. Rounding residue goes to the primary recipient. Failed direct transfers remain owed through `pendingWithdrawals` and `claim()`.
 
-Seventeen distinct **collectible mint records**, not necessarily seventeen wallets, are selected without replacement. The primary record's recipient receives 50% of the cycle allocation pool; six records' recipients split 30%; ten records' recipients split 20%. A wallet with several recorded mints can receive more than one allocation. Integer-rounding residue goes to the first recipient. Transfers are attempted directly; unsuccessful transfers become claimable through `pendingWithdrawals` and `claim()`.
+## Cycle completion
+
+The final mint closes the cycle and commits to a future drand beacon 20 rounds ahead. The next cycle opens immediately. Once the signature is published and eligible, anyone can finalize the closed cycle. The keeper normally submits it; the main app also supports mint-assisted and public user finalization. A closed, unfinalized cycle becomes eligible for pool-contribution refunds after seven days. See [complete mechanics](/docs/protocol/mechanics).
 
 ## Referral plans
 
-| Referrer's active plan | Share of a direct referral's payment | Admin share |
+| Referrer's active plan | Direct-referral payment share | Admin share |
 | :--- | ---: | ---: |
-| $2 plan | 50% | 50% |
-| $5 plan | 60% | 40% |
-| $10 plan | 82% | 18% |
+| $2 | 50% | 50% |
+| $5 | 60% | 40% |
+| $10 | 82% | 18% |
 
-The **referrer's own active plan at payment time** determines the split, for both registration and upgrades. The buyer's plan determines the payment amount, not the commission percentage. Without a referrer, 100% goes to the admin. Dollar labels are nominal plan names; exact payment is the configured ETH price.
+The referrer's own plan at payment time sets the percentage for registration and upgrades. The buyer's selected plan determines the payment amount. Without a referrer, the admin receives the full payment. Upgrades 2→5, 2→10, and 5→10 pay the current configured price difference and keep the original referrer. Referral plans do not alter collectible selection weights.
 
-Allowed upgrades are 2→5, 2→10, and 5→10. The payment is the difference between configured prices at upgrade time, and the original direct referrer stays fixed.
+## References
 
-## Read more
-
-- [Platform and networks](/docs/protocol/platform)
+- [Networks and infrastructure](/docs/protocol/platform)
 - [Collection mechanics](/docs/protocol/mechanics)
-- [Referral program](/docs/referral)
-- [Contract reference](/docs/technical/smart-contracts)
-- [Community and planned campaigns](/docs/protocol/community)
+- [Referral](/docs/referral)
+- [Technical reference](/docs/technical)
+- [Operational funding](/docs/technical/operations)
 - [Roadmap](/docs/roadmap)
-- [Legal and risk disclosures](/docs/protocol/legal)
 
-## Documentation status
-
-This revision follows the supplied project contract specification. Product rules and reported deployments are distinct from independently verified on-chain behavior. Older claims about globally immutable parameters, same-transaction selection processes, a fixed 18× gas charge, and an implemented 365-day liquidation function are not established by the new specification. See [security and validation](/docs/technical/security).
+The contract descriptions follow the supplied implementation summaries. This documentation repository does not contain verified Solidity source, a complete ABI bundle, or independent audit reports.
 
 # Platform Infrastructure
 
 ## Networks
 
-User-facing FOSNFT, Processor, Referral, and Verify interactions belong on **Robinhood Chain**, not Base. Base serves the specified VRF randomness integration, with CCIP transporting cycle requests and results.
+FOSNFT, ProcessorV2, Referral, and Verify interactions use **Robinhood Chain**. ProcessorV2 verifies a public **drand evmnet** beacon signature on Robinhood. Signature delivery uses ordinary public data retrieval followed by an on-chain transaction.
 
 | Network | Chain ID | Native currency | Role |
 | :--- | ---: | :--- | :--- |
 | Robinhood Chain | 4663 | ETH | User-facing project network |
-| Robinhood Chain Testnet | 46630 | Test ETH | Separate testing network |
-| Base | Environment-specific | ETH | VRF service side of the specified cross-chain design |
+| Robinhood Chain Testnet | 46630 | Test ETH | Separate testing environment |
 
-The Robinhood IDs, currency, and URLs below are corroborated by the public [ethereum-lists network registry](https://github.com/ethereum-lists/chains/blob/master/_data/chains/eip155-4663.json), with a [separate testnet entry](https://github.com/ethereum-lists/chains/blob/master/_data/chains/eip155-46630.json). This corroborates network metadata; it does not verify FOS deployments or CCIP support.
+Network IDs and currency are corroborated by the [mainnet registry](https://github.com/ethereum-lists/chains/blob/master/_data/chains/eip155-4663.json) and [testnet registry](https://github.com/ethereum-lists/chains/blob/master/_data/chains/eip155-46630.json). Registry metadata does not verify a particular FOS deployment.
 
-- Mainnet RPC listed in the registry: `https://rpc.mainnet.chain.robinhood.com`
-- Mainnet explorer listed in the registry: [Robinhood Chain Blockscout](https://robinhoodchain.blockscout.com)
+- Mainnet RPC: `https://rpc.mainnet.chain.robinhood.com`
+- Mainnet explorer: [Robinhood Chain Blockscout](https://robinhoodchain.blockscout.com)
 - Testnet RPC: `https://rpc.testnet.chain.robinhood.com/rpc`
 - Testnet explorer: [Robinhood testnet explorer](https://explorer.testnet.chain.robinhood.com)
-- Official documentation linked by the registry: [Robinhood Chain documentation](https://docs.robinhood.com/chain)
+- Network documentation: [Robinhood Chain](https://docs.robinhood.com/chain)
 
-Verify the selected environment and live RPC chain ID before signing. Never reuse Base or Base Sepolia addresses for a Robinhood transaction. The Base environment used by the VRF integration must be confirmed separately.
+Confirm `eth_chainId` and contract addresses for the selected environment before signing.
+
+## Public randomness
+
+The supplied ProcessorV2 configuration uses drand evmnet, with a beacon every three seconds and a deployment-fixed BLS public key. Closure records a future beacon 20 rounds ahead. A keeper, user, or independent client retrieves that exact signature from public drand infrastructure and submits it for on-chain verification. A delivery service cannot substitute its own random value. See [mechanics](/docs/protocol/mechanics).
 
 ## ETH pricing and gas
 
-The displayed dollar values are nominal product labels. On-chain ETH prices and cycle settings are the transaction source of truth. Ordinary mints require the exact configured price; free positions require zero purchase value. Network gas still applies. ETH remains volatile, and neither fixed gas costs nor USD-equivalent awards are guaranteed.
+Dollar values are nominal product labels. Read exact ETH prices and stored cycle settings from the contract. Free positions require zero purchase value, but network gas applies. A caller who finalizes a cycle pays finalization gas; a mint-assisted finalization can therefore cost more than an ordinary mint. Gas price and execution cost vary.
 
-## Wallet access
+## Wallet and repository boundaries
 
-Use an EVM wallet configured for the correct Robinhood network. MetaMask and Coinbase Wallet are documented integration targets; connector behavior must be verified in the deployed main application. This Next.js repository hosts documentation and an AI assistant, not the minting application itself.
+Use a compatible EVM wallet configured for Robinhood. MetaMask and Coinbase Wallet are integration targets; verify actual connector support in the main application. This repository serves documentation, search, and an informational AI assistant; it does not implement the transaction app or hold user private keys.
 
-The interface does not need a user's private key. Contracts nevertheless hold cycle funds, reserved free-position contributions, and deferred payments according to their rules. An interface described as non-custodial does not mean that funds never enter a contract.
+Contracts hold pool funds, free-position reserves, and deferred liabilities under their accounting rules. A wallet-based interface does not mean funds never enter a contract.
 
-## Cross-chain visibility
+## Visibility
 
-Show Robinhood cycle status and transaction receipts separately from Base VRF and CCIP delivery status. A successful last-mint receipt is not evidence that the remote random result has arrived or that the allocation transaction has completed.
+Distinguish active-cycle minting from closed cycles awaiting their committed beacons. Display the closure time, committed beacon round, finalization or refund transaction, selected records, and paid or deferred amounts. The next cycle can accept mints before a previous cycle is finalized.
 
 # Collection & Protocol Mechanics
 
-## Minting
+## Minting and configuration
 
-Call `buyAndMint(collectionType, tokenURI)` on FOSNFT on Robinhood Chain. The documented type IDs are 3 (Buddy), 13 (Samurai), and 25 (Noble). A successful transaction mints a Fos Digital Collectible, registers its mint record with Processor, and sends the cycle's configured allocation-pool contribution to Processor. Only FOSNFT may register those records there. If Verify is connected and FOSNFT is approved, a separate authenticity certificate is also issued.
+Call `buyAndMint(collectionType, tokenURI)` on FOSNFT on Robinhood Chain using the verified ABI. Only FOSNFT may register the resulting mint record and matching pool contribution in ProcessorV2. Verify can issue a separate authenticity certificate when connected and authorized.
 
-Throughout this reference, numbered collectibles refer to the mint records used for protocol-defined promotional distributions. Each collectible has one mint record; selection uniqueness applies to that record, while a wallet can have several recorded mints. Product wording does not change the selection mechanism or the number of allocations.
+The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
 
 ## Prices and accounting
 
-| Collection | Type ID | Nominal price | Admin fee | Admin per paid mint | Pool contribution per collectible | Full 500-collectible pool |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Buddy | 3 | $3 | 5% | $0.15 | $2.85 | $1,425 |
-| Samurai | 13 | $13 | 3% | $0.39 | $12.61 | $6,305 |
-| Noble | 25 | $25 | 2% | $0.50 | $24.50 | $12,250 |
+| Collection | Type ID | Nominal label | Admin fee | Admin per paid mint | Pool contribution per position |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Buddy | 3 | $3 | 5% | $0.15 | $2.85 |
+| Samurai | 13 | $13 | 3% | $0.39 | $12.61 |
+| Noble | 25 | $25 | 2% | $0.50 | $24.50 |
 
-Dollar amounts describe the product model, not a dollar-denominated contract balance or guaranteed allocation. Payments and allocations use native ETH. Read the configured on-chain price before sending a transaction; the production USD-to-ETH conversion policy is not supplied in the contract specification.
-
-For each paid collectible:
+Dollar labels are product examples. Contract payments, contributions, allocations, and refunds use native ETH at the configured prices, with integer rounding. Read the selected cycle's settings before signing.
 
 ```text
 adminCut = price * adminBps / 10000
 prizeShare = price - adminCut
 ```
 
-The admin share remains in FOSNFT. There is no additional admin deduction from recipients' allocations. The amount sent to Processor must equal the contribution stored for that cycle.
+Admin fees remain in FOSNFT. The configured pool contribution goes to ProcessorV2. No further admin fee is deducted from recipient allocations.
 
-## Five gas-only positions
+## Free positions in every cycle
 
-Positions **10, 100, 200, 300, and 400** are free in every cycle of every collection. The buyer pays network gas but sends zero purchase value. FOSNFT supplies the full pool contribution for each free collectible. Admin withdrawals must preserve the reserve for remaining free positions.
+Positions **5 and 10** in the reported configuration are free to the purchaser in **every cycle of Buddy, Samurai, and Noble**. The purchaser sends zero purchase value and pays network gas. FOSNFT supplies the full configured pool contribution from its own balance. Position 5 also has double selection weight; position 10 has ordinary weight.
 
-For a full cycle there are 495 paid positions and 5 funded free positions. In nominal dollars:
+If FOSNFT cannot fund the next free position, that mint fails. Paying the ordinary purchase price does not bypass a free position. That collection cycle cannot advance past the position until FOSNFT receives enough ETH. The first four paid mints do not generate enough admin fees to fund position 5, so a new cycle needs a carried reserve.
 
-| Collection | Buyer purchase inflow | Gross admin share from 495 paid positions | Free-position funding | Remaining admin amount | Cycle pool |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| Buddy | $1,485 | $74.25 | $14.25 | $60.00 | $1,425 |
-| Samurai | $6,435 | $193.05 | $63.05 | $130.00 | $6,305 |
-| Noble | $12,375 | $247.50 | $122.50 | $125.00 | $12,250 |
+The contract's withdrawable amount protects remaining free positions in currently active cycles, not all future cycles. Operations must also leave a reserve for several upcoming cycles across all three collections. Funding FOSNFT resolves a free-position shortage; funding the keeper wallet serves a separate purpose.
 
-These calculations exclude gas, oracle/bridge costs, and any other operating costs. The pool plus remaining admin amount equals the 495 buyers' total purchase payments.
+## Beacon commitment and cycle lifecycle
 
-## Weights and uniqueness
+FOS uses **drand evmnet**, a public threshold-BLS randomness beacon operated by the League of Entropy. The reported beacon interval is **3 seconds**. ProcessorV2 stores the beacon public key at deployment; it cannot be changed.
 
-Collectibles 1–100 have two entries each in the selection pool; 101–500 have one. Positions 10 and 100 are both free and double-weighted. The initial full-cycle selection pool contains 600 entries.
+1. Each successful mint adds the next numbered position to the active cycle for its collection.
+2. The final position closes that cycle in the same transaction. ProcessorV2 commits to the current drand beacon round plus **20**, approximately **60 seconds** ahead at a three-second interval. That future signature is not available when the commitment is made.
+3. The next collection cycle opens **immediately**, while the closed cycle awaits finalization.
+4. After the committed beacon is published and its scheduled time has arrived, anyone can submit its signature through `finalizeDraw`.
+5. ProcessorV2 checks the signature on-chain against its fixed deployment public key, the exact committed beacon round, the scheduled time, and the cycle's terminal status. Invalid, early, repeated, or refunded-cycle finalization is rejected.
+6. Successful finalization selects the eligible mint records and attempts their ETH allocations in that transaction. Rejected transfers become deferred claims.
 
-After a collectible's mint record is selected, all of its weighted entries are removed. That record cannot be selected again in the cycle. A wallet with multiple recorded mints may receive more than one allocation through distinct records. Double weight is a relative selection weight, not a guarantee of an allocation or a claim that every final inclusion probability is exactly doubled.
+## Selection weights and reproducibility
 
-## Green Eye and asynchronous selection
+```text
+randomness = keccak256(drand signature)
+seed       = keccak256(randomness, collectionType, roundId)
+pick i     = keccak256(seed, i) mod remainingPoolSize
+```
 
-The 500th collectible closes the cycle and is known as the Green Eye.
+These formulas describe the selection sequence, not a complete ABI or byte-encoding specification. Exact encodings, integer types, pool ordering, and removal order must match verified ProcessorV2 code when independently reproducing a result. Use the contract's public `selectWinners` function with its verified ABI where appropriate. The FOS hash of the signature must not be replaced by an API field without checking the contract's exact hash rule.
 
-1. FOSNFT registers collectible 500 with Processor on Robinhood Chain. That cycle closes to further collectibles.
-2. A cycle-specific randomness request is sent through Chainlink CCIP to the Base-side integration.
-3. Chainlink VRF on Base produces verifiable randomness.
-4. CCIP returns the result to the Robinhood-side integration.
-5. Processor uses the returned randomness and collectible weights to select 17 distinct collectibles and process allocations.
-6. After the selection completes, the next cycle of that collection starts automatically.
+The first five positions each contribute two selection entries; the remaining positions contribute one. A 20-position reference cycle therefore begins with **25 weighted entries**. After a record is selected, all its entries are removed. Each mint record can be selected at most once per cycle. One wallet can receive multiple allocations through different records. Double weight describes relative selection weight, not a guaranteed allocation or an exact doubling of final inclusion probability.
 
-The last mint starts this asynchronous sequence. Selection, transfers, and the next cycle do **not** all finish in the last buyer's transaction. Bridge contract names, callbacks, fee funding, supported CCIP lane, and deployed bridge addresses must be checked against the final implementation; this repository contains documentation, not those Solidity contracts.
+## Allocations and claims
 
-Do not assume a fixed 18× gas charge or an automatic fee reimbursement. Each transaction has its own gas cost, and oracle/CCIP fees depend on the final integration.
-
-## Distribution and claims
-
-| Group | Selected collectibles | Share of pool | Per-collectible share |
+| Selection order | Records | Group share | Share per record |
 | :--- | ---: | ---: | ---: |
-| Primary | 1 | 50% | 50% plus integer-rounding residue |
-| Secondary | 6 | 30% | 5% |
-| Tertiary | 10 | 20% | 2% |
+| First | 1 | 50% | 50% plus integer-rounding residue |
+| Next six | 6 | 30% | 5% |
+| Next ten | 10 | 20% | 2% |
 
-Processor attempts direct payment. A rejected payment is recorded in `pendingWithdrawals` for a later `claim()` rather than described as reverting every recipient's payment.
+These are the reported group settings. Payments are attempted directly. Failed transfers are recorded in `pendingWithdrawals` and can be collected through `claim()`. A failed direct transfer does not erase the liability.
 
-## Cycle settings
+## Who completes a closed cycle?
 
-Capacity, contribution per collectible, group counts/splits, and the number of double-weighted positions are recorded at cycle start. Changes apply to subsequent cycles; an empty active cycle may be updated where the contract permits. The target capacity is 500; old 20-collectible settings were tests.
+| Route | Availability and behavior |
+| :--- | :--- |
+| FOS keeper | Polls every 4 seconds, fetches the committed evmnet signature, and submits it when eligible; normal completion is approximately one minute after closure, not a deadline guarantee |
+| Mint-assisted finalization | After 90 seconds from closure, the app attempts to include eligible finalization with a user's mint; that user pays the additional gas |
+| Public app action | After 3 minutes from closure, the app exposes a finalization action when the exact signature is available; a connected user pays gas |
+| Explorer or independent client | Anyone can call `finalizeDraw` with the correct signature using the verified ABI, as soon as the contract's beacon/time checks permit |
 
-The new specification does not establish the previously described 365-day `liquidatePool()` mechanism. Do not rely on that recovery path unless it is confirmed in the final deployed contract.
+The 90-second and three-minute thresholds are application behavior, not permission restrictions on the public contract function. They are measured from cycle closure. The app polls every 30 seconds while in the foreground, so the action can appear about 30 seconds after its threshold. An unconnected user is prompted to connect a wallet. If another caller completes the cycle first, refresh the state and hide the action; a stale transaction may revert and still consume gas.
+
+For mint-assisted completion, signature-fetch or preparation errors fall back to an ordinary mint. The application must handle finalization races and failures without making an eligible ordinary mint depend on successful finalization. This behavior belongs to the main application; this documentation website does not implement wallet transactions.
+
+The caller cannot choose a different valid signature for the committed beacon. With the same stored cycle and signature, selection is deterministic regardless of caller or submission time. Delayed finalization does not create a new selection outcome. This does not remove beacon-availability, network, or contract risks.
+
+## Seven-day pool-contribution recovery
+
+`refundRound` is public and requires all three conditions: the cycle is closed, it has not been finalized, and at least **604,800 seconds (7 days)** have elapsed since closure. The delay is fixed at deployment. A separate transaction is required; there is no automatic execution and no dedicated app button in the supplied integration. The caller pays gas and can use the explorer or an independent client.
+
+The transaction returns **each position's pool contribution** to that position's recorded purchaser. It does not return the purchase's admin fee or network gas. A free position's system-funded contribution is returned to that free position's purchaser too. Rejected transfers become claimable deferred balances through `claim()`.
+
+A refunded cycle is terminal and cannot be finalized. A finalized cycle cannot be refunded. If both transactions compete after the deadline, the first valid terminal transition confirmed on-chain determines the state; the later incompatible transaction is rejected. No administrator can manually choose recipients or take the cycle pool through this recovery route.
+
+The recovery conditions concern elapsed time and cycle state; they do not require anyone to prove a permanent drand outage. Temporary beacon or connectivity problems may also leave a cycle pending. Public finalization can proceed while its contract checks remain satisfied and the cycle has not been refunded.
+
+See [contract processing](/docs/technical/allocation-contract), [application behavior](/docs/technical/application), [funding operations](/docs/technical/operations), and [economics](/docs/market-insights/economics).
 
 # Referral Program
 
@@ -228,7 +243,7 @@ See [Referral Contract](/docs/technical/referral-contract) and [Verify](/docs/te
 
 ## Recognition points
 
-| Action | Retained product score |
+| Action | Product score |
 | :--- | ---: |
 | Valid direct referral registration | +1 |
 | Buddy purchase | +2 |
@@ -237,21 +252,21 @@ See [Referral Contract](/docs/technical/referral-contract) and [Verify](/docs/te
 
 Referral `referralCount` records direct registrations; `purchaseCount[user][type]` records collection activity. The final app/indexer must define the ranking period, free-position treatment, and tie-breaking. Referral upgrades change the plan and commission rate, not the number of direct registrations; no new upgrade-points rule is supplied.
 
-Points are recognition metrics and are distinct from collectible selection weight and referral commissions. Changing a referral plan does not change the 1–100 double-weight rule in a selection.
+Points are recognition metrics and are distinct from collectible selection weight and referral commissions. Changing a referral plan does not change the first-five-position double-weight rule in a selection.
 
 ## Genesis access
 
-The retained roadmap proposes social verification through X, Discord, YouTube, and Telegram, followed by a gas-only Genesis campaign for eligible wallets. Actual launch dates, quotas, proof format, and early-adopter benefits require campaign configuration. Genesis eligibility must not be confused with the five ordinary cycle positions that are free for the buyer.
+The roadmap proposes social verification through X, Discord, YouTube, and Telegram, followed by a gas-only Genesis campaign for eligible wallets. Actual launch dates, quotas, proof format, and early-adopter benefits require campaign configuration. Genesis eligibility must not be confused with the two configured ordinary cycle positions that are free for the buyer.
 
 ## Growth campaign
 
-The planned separate campaign targets 5,000 users and a 30-day window, with milestones and a top-three 50/30/20 split. Activation, funds, deployment, and snapshots are not verified in the new contract summary. Any funding must use available admin receipts after free-position reserves and deferred user liabilities, never Processor's cycle pool.
+The planned separate campaign targets 5,000 users and a 30-day window, with milestones and a top-three 50/30/20 split. Activation, funds, deployment, and snapshots are not verified by the supplied deployment evidence. Any funding must use available admin receipts after free-position reserves and deferred user liabilities, never ProcessorV2's cycle pool.
 
 See [Leaderboard](/docs/leaderboard), [Campaigns](/docs/campaigns), [campaign design](/docs/technical/campaign-contract), and the [16-phase roadmap](/docs/roadmap).
 
 # Leaderboard
 
-The retained FOS product scoring design recognizes valid direct referral registrations (+1), Buddy purchases (+2), Samurai purchases (+4), and Noble purchases (+6).
+The FOS product scoring design recognizes valid direct referral registrations (+1), Buddy purchases (+2), Samurai purchases (+4), and Noble purchases (+6).
 
 | Action | Points |
 | :--- | ---: |
@@ -276,7 +291,7 @@ The roadmap describes top-three campaign allocations at funded milestones with a
 
 # Public Roadmap
 
-This is a development roadmap, not evidence that every feature has launched. The current core specification places user-facing contracts on Robinhood Chain, uses Base VRF through CCIP, and provides three referral plans. Genesis/campaign contracts, launch status, and future features need separate deployment confirmation.
+This is a development roadmap, not evidence that every feature has launched. The current core specification places user-facing contracts on Robinhood Chain, uses drand evmnet signatures verified by ProcessorV2, and provides three referral plans. Genesis/campaign contracts, launch status, and future features need separate deployment confirmation.
 
 ## Phase 1 — Community Introduction & Whitelist Access Program
 
@@ -296,7 +311,7 @@ Following the whitelist period, a dedicated Free-Mint Campaign is opened exclusi
 
 - Whitelisted users may mint selected FOS Digital Collectibles
 - Participation requires network gas only (no protocol fee during this window)
-- Genesis assets and any Processor cycle eligibility must follow the separately published campaign configuration
+- Genesis assets and any ProcessorV2 cycle eligibility must follow the separately published campaign configuration
 - The objective of this phase is to reward early contributors and establish the first active user base
 
 This phase reinforces our principle of accessibility and loyalty recognition, while remaining fully aligned with the protocol's product-first architecture.
@@ -321,7 +336,7 @@ After stability validation, the protocol becomes publicly accessible.
 - Continued growth through community-driven initiatives
 - Expansion of ecosystem transparency and engagement tools
 
-Cycles follow their stored settings and asynchronous randomness lifecycle. Authorized owner controls and oracle/bridge operations remain part of the documented architecture.
+Cycles follow their stored settings and asynchronous randomness lifecycle. Authorized owner controls and public-beacon delivery operations remain part of the documented architecture.
 
 ## Phase 5 — Growth Campaign (Activated at 5,000 Users)
 
@@ -472,99 +487,32 @@ A gradual introduction of responsible user-driven decision participation.
 
 Governance is introduced thoughtfully — step-by-step, with stability first.
 
-# Strategic Framework & Legal Identity
+# Policies & Risk Disclosures
 
-The project’s existing policy language is retained below. Product terminology does not establish legal classification, and the supplied technical specification is not a legal opinion. Read the current mechanics and seek qualified jurisdiction-specific advice. Claims about deployed access enforcement or audits require separate operational evidence.
+## Collectibles and promotional distributions
 
-## Brand Identity
+FOS offers Fos Digital Collectibles and protocol-defined promotional distributions. Paid mints fund the configured cycle contribution and admin fee. Eligible mint records undergo weighted, deterministic selection using a committed future drand beacon. A purchase does not guarantee an allocation, resale value, or financial return. Referral plans are a separate direct-attribution program.
 
-**Visual Identity:** The Fos Brand Symbol serves as the visual ambassador, symbolizing adaptability and regeneration within the Web3 ecosystem.
+Read [collection mechanics](/docs/protocol/mechanics), [referral rules](/docs/referral), and the [terms](/docs/terms) before participating. Applicable requirements depend on the actual product mechanics and jurisdiction; this documentation is not a legal determination or professional advice.
 
-**Target Demographic:** The platform is engineered for Web3 natives, Digital Collectors, and Decentralized Finance (DeFi) participants seeking a trustless reward protocol.
+## Eligibility
 
-## Product-First Disclaimer
+The project access policy requires age 18 or older and excludes the United States, Canada, United Kingdom, European Economic Area, China, and sanctioned jurisdictions. Do not bypass restrictions. Actual access controls and their deployment require operational verification.
 
-The Fos Digital Collectible is sold as a standalone digital product. Any promotional distribution is ancillary, optional, non-guaranteed, and not consideration for purchase.
+## Funds and authority
 
-## Strategic Nomenclature (Safe Harbor Terminology)
+The interface does not require user private keys. Smart contracts hold cycle pools, free-position reserves, and deferred liabilities. Referral owner settings and Verify issuer/revocation controls remain part of the system. ProcessorV2's drand public key and seven-day recovery delay are fixed at deployment. Stored cycle settings define each cycle; supported changes generally affect future cycles.
 
-To accurately reflect the protocol's legal status as a Product-Sale with Incentives (and not a gambling platform), the following terminology is strictly enforced across all documentation and interfaces:
+No independent audit, complete ABI bundle, or verified deployment evidence is supplied by this documentation repository. Blockchain software, wallets, public beacon availability, RPC connectivity, and service operations carry risks.
 
-- "Reward Distribution" (Not "Prize Pool" or "Lottery").
-- "Fos Digital Collectible" (Not "Ticket").
-- "Recipient" (Not "Winner").
-- "Protocol Activation" (Not "Bet" or "Wager").
-- "Automated Selection" (Not "Game of Chance").
+## Network fees and completion
 
-## Regulatory Compliance & Consumer Protection
+Users pay network gas for their own transactions. Mint-assisted finalization can add gas to a mint; a direct finalization caller pays its gas. Costs and timing vary. A submitted, reverted, or stale transaction can consume gas without completing its intended action. A successful final mint closes the cycle and opens the next one; the closed cycle still needs eligible finalization.
 
-**Data Privacy:** The platform architecture is designed for data minimization. No personal identifiers (Names, Emails, IPs) are stored on-chain; only public wallet addresses are utilized, aligning with GDPR and CCPA principles regarding pseudonymity.
+## Refund and claim scope
 
-**Risk Disclosure:** Users are presented with a comprehensive Risk Disclaimer regarding the nature of cryptocurrency assets and the immutability of blockchain transactions prior to interaction.
+A closed, unfinalized cycle is eligible for `refundRound` seven days after closure. It requires an explicit transaction. The refund returns the pool contribution of each position to its recorded purchaser, including a free position's system-funded contribution. Admin fees and network gas are excluded. Finalized cycles cannot be refunded, and refunded cycles cannot be finalized.
 
-**Legal Basis:** The Fos Protocol operates as a peer-to-peer distribution mechanism. It is not a "House" that users play against; it is an automated software utility that routes value between participants based on configured contract rules; independent audit status must be verified separately.
+Failed direct allocations, refunds, or referral payments remain owed through the specified deferred-claim mechanism. Protect wallet access: a documentation page cannot recover a lost private key or execute a claim for a user.
 
-**Geographic Availability Notice:** The existing project access policy restricts users located in or residents of the United States, Canada, the United Kingdom, the European Economic Area, China, and sanctioned jurisdictions. Access from these jurisdictions is unauthorized.
-
-**Technical Enforcement:** The protocol utilizes Edge Middleware (e.g., Cloudflare) to enforce IP-based blocking. Access is strictly denied for requests originating from the United States, Canada, United Kingdom, and the European Economic Area (EEA).
-
----
-
-# Official Protocol Disclaimer
-
-## No Financial Advice or Investment
-
-Fos Digital Collectibles are sold strictly as consumer goods for artistic and social utility. No information on this platform constitutes financial advice, investment advice, or a recommendation to buy. You agree that you are purchasing an NFT with **no expectation of profit**, dividends, or capital appreciation.
-
-## Non-Gambling (Promotional Nature)
-
-The Protocol's "Reward Distribution" is an automated, ancillary **loyalty mechanism** designed to reward community participation. It is **not** a lottery, sweepstakes, wager, or game of chance. Participation is incidental to the purchase of the NFT product.
-
-## The "Green Eye" Gas Risk (Critical Warning)
-
-You acknowledge that gas fees on Robinhood Chain fluctuate. The 500th mint closes the round and starts the specified Base VRF/CCIP process. Selection and payments happen later; no fixed gas multiplier is established by the supplied specification. Gas fees are paid to network validators, are non-refundable, and are outside the Fos Team's control.
-
-## Restricted Jurisdictions
-
-This Protocol is **NOT** offered to persons or entities resident in the **United States, Canada, the United Kingdom, or the European Economic Area (EEA)**. Accessing the Protocol from these jurisdictions is a violation of our Terms and is strictly prohibited.
-
-## Smart Contract Autonomy
-
-Allocation rules are stored for each round. Authorized owners can change supported settings, generally for later rounds, and referral prices and rates are configurable. Verify certificates can be revoked by its owner. Completed blockchain transactions cannot be reversed by the interface. You acknowledge that blockchain software is experimental and carries inherent risks, including code vulnerabilities or network failure.
-
-## Limitation of Liability
-
-By interacting with the app, you agree to hold the Fos Team, developers, and affiliates harmless for any losses, including failed transactions, high gas fees, or smart contract exploits. **Use at your own risk.**
-
----
-
-# Refund & Claim Policy
-
-## No Refunds (Digital Content Waiver)
-
-**ALL SALES ARE FINAL.** Due to the immutable nature of blockchain transactions, payments cannot be reversed once processed.
-
-**Waiver of Withdrawal Rights:** You expressly acknowledge that by initiating the Mint transaction, the **performance of the digital service begins immediately**. You hereby **waive your right of withdrawal** (cooling-off period) under applicable consumer protection laws (including EU Directive 2011/83/EU). You lose the right to cancel the contract once the minting starts.
-
-## Gas Fees & The "Green Eye" Risk
-
-Users are solely responsible for all network gas fees ("Transaction Costs").
-
-**Non-Refundable:** Gas fees are paid to network validators, not to the Protocol. They are **never refundable**, even if a transaction fails or is reverted.
-
-**Network and delivery costs:** The last mint initiates asynchronous processing. Consult the actual gas estimate and final oracle/CCIP fee policy; no 18× multiplier or guaranteed response time is stated.
-
-## Allocation Claims
-
-- **Cycle allocations:** Direct payment is attempted after promotional distribution processing. If it fails, the recorded deferred amount can be collected with `claim()`.
-- **Campaigns:** Claim terms depend on the separately verified campaign implementation. The Protocol is not liable for rewards left unclaimed due to user negligence, lost private keys, or wallet disconnection.
-
-## Technical Failures
-
-The Protocol is not liable for transactions that fail due to:
-
-- **User Error:** (e.g., setting gas limit too low, "Out of Gas" errors).
-- **Network Issues:** (e.g., Robinhood/Base network congestion or CCIP/VRF delivery delays).
-- **Slippage:** (e.g., someone else minting the last item before you).
-
-In these cases, no refunds will be issued for gas spent or opportunities lost.
+Completed blockchain transactions are not reversible through this interface. Contract-defined recovery and any applicable statutory rights must be considered separately. Read the [Terms of Service](/docs/terms) and [Privacy Policy](/docs/privacy); nothing here removes mandatory consumer rights.

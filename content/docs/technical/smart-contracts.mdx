@@ -1,40 +1,37 @@
 ---
 title: Smart Contracts Overview
-description: Separate minting, cycle processing, referral, and certificate contracts
+description: FOSNFT, ProcessorV2, Referral, Verify, and deployment boundaries
 ---
 
 # Smart Contracts
 
-## Contract suite
-
-| Contract | Responsibility | Specified network |
+| Component | Responsibility | Network |
 | :--- | :--- | :--- |
-| `FOSNFT` | NFT mint, purchase payment, admin balance, free-collectible reserve | Robinhood |
-| `Processor` | Authorized collectible registration, cycle state, selection, allocations | Robinhood |
-| `Referral` | Registration, plans, upgrades, and direct-referral payments | Robinhood |
-| `Verify` | Separate ERC-721 certificates, origin registry, validity status | Robinhood |
-| VRF/CCIP integration | Carry cycle requests to Base and return VRF results | Robinhood and Base |
+| FOSNFT | Minting, exact payment, retained admin funds, funded free positions | Robinhood |
+| ProcessorV2 | Authorized records, stored cycles, drand verification, allocations, recovery | Robinhood |
+| Referral | Independent plans, fixed direct attribution, upgrades, and payments | Robinhood |
+| Verify | Separate ERC-721 origin certificates and active/revoked status | Robinhood |
 
-Only FOSNFT may register collectible mint records in Processor. Referral is independent of both contracts. Verify is optional and may be connected to FOSNFT and Referral; Processor has no direct Verify connection in the supplied structure.
+Only FOSNFT registers mint records with ProcessorV2. Verify is optional for FOSNFT and Referral and requires approval. ProcessorV2 does not directly issue Verify certificates in the supplied structure.
 
-## Three independent collection types
+## Collection parameters
 
-| Collection | Type ID | Nominal price | Admin fee | Admin per paid mint | Pool contribution per collectible | Full 500-collectible pool |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Buddy | 3 | $3 | 5% | $0.15 | $2.85 | $1,425 |
-| Samurai | 13 | $13 | 3% | $0.39 | $12.61 | $6,305 |
-| Noble | 25 | $25 | 2% | $0.50 | $24.50 | $12,250 |
+The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
 
-Dollar amounts describe the product model, not a dollar-denominated contract balance or guaranteed allocation. Payments and allocations use native ETH. Read the configured on-chain price before sending a transaction; the production USD-to-ETH conversion policy is not supplied in the contract specification.
+| Collection | Type ID | Nominal label | Admin fee | Admin per paid mint | Pool contribution per position |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Buddy | 3 | $3 | 5% | $0.15 | $2.85 |
+| Samurai | 13 | $13 | 3% | $0.39 | $12.61 |
+| Noble | 25 | $25 | 2% | $0.50 | $24.50 |
 
-All three target 500 collectibles, with 17 selected collectibles and 50/30/20 group allocation. There is no specified 100-cycle lifetime cap. Only the initial weights and price labels are described here; per-cycle stored settings and current on-chain prices control execution.
+Dollar labels are product examples. Contract payments, contributions, allocations, and refunds use native ETH at the configured prices, with integer rounding. Read the selected cycle's settings before signing.
 
-## Standards and authority
+## Authority and standards
 
-NFT/certificate documentation uses ERC-721. Do not infer ERC-721A, ERC-1155, UUPS upgradeability, timelocks, or audit status from older drafts. Referral owner controls include prices, split basis points, admin wallet, and Verify connection. Verify owner controls include approved minters, origin types, URI configuration, admin wallet, and revocation.
+ProcessorV2 fixes the drand public key and seven-day refund delay at deployment. Capacity, contribution, allocation groups, and weighted-position settings are stored per cycle. Supported setting changes generally affect future cycles; an empty active cycle can be updated where the implementation permits. The administrator cannot supply an arbitrary random value, manually choose recipients, or withdraw the cycle pool.
 
-## Deployment status
+Referral owner controls include plan prices, split rates, admin wallet, and Verify connection. Verify owner controls approved issuers, origin types, metadata configuration, and revocation. ERC-721 ownership and certificate status are distinct. This reference does not establish proxy architecture, timelocks, multisigs, or an independent audit.
 
-Robinhood Chain ID **4663** is reported by the supplied specification and corroborated by the public network registry. The specification provides incomplete addresses for some components and does not supply the final Base-side bridge deployment. Accordingly this reference does not publish operational FOS contract addresses, ABIs, RPC credentials, or callback selectors. The named functions in individual pages are specification references, not a replacement for a verified ABI.
+## Deployment validation
 
-Genesis allowlist and growth campaign contracts remain design material in the [roadmap](/docs/roadmap), not confirmed members of this deployed four-contract suite.
+Confirm complete addresses, chain ID, bytecode, verified ABI, constructor values, roles, and cycle settings in the selected environment. Shortened addresses are unsuitable for configuration. External protocol descriptions and the supplied implementation summary are not independent verification of deployed FOS code. Mainnet is chain 4663; testnet is 46630.

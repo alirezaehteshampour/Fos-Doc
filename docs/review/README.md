@@ -1,41 +1,45 @@
-# Review the updated FOS documentation
+# Review the current FOS documentation
 
-These are browser captures from the tested cloud production build, refreshed October 20, 2026 for the /document deployment, corrected logo/PDF paths, and current market research. They show the implementation for review; they are not an interactive hosted preview or proof of a completed live deployment.
+Cloud production-build review dated November 13, 2026. The screenshots show the documentation mounted under `/document`, current drand mechanics, recurring free positions, reserve accounting, and the PDF-only whitepaper presentation. They are implementation review captures, not a public hosted preview or proof of live deployment.
 
-## Whitepaper downloads
+## Current artifacts
 
-- [Current PDF](https://raw.githubusercontent.com/alirezaehteshampour/Fos-Doc/main/public/whitepaper.pdf)
-- [Editable LaTeX](https://raw.githubusercontent.com/alirezaehteshampour/Fos-Doc/main/public/whitepaper.tex)
-- [View PDF on GitHub](../../public/whitepaper.pdf)
+- [Current PDF](../../public/whitepaper.pdf)
+- [Repository LaTeX source](../../whitepaper/whitepaper.tex)
+- [Source and reproduction instructions](../../whitepaper/README.md)
 
-The PDF and LaTeX are committed alongside the site. GitHub links require the same repository access as the code; an inaccessible repository/file may return 404. The source reproduces the revised PDF byte-for-byte; the unchanged original and embedding-based historical facsimile are described in [whitepaper provenance](../../whitepaper/README.md).
+The public whitepaper view displays and downloads only the current PDF. LaTeX is maintained in Git, with no public source download. GitHub access follows repository permissions. The 25-page PDF reproduces byte-for-byte from the committed LaTeX using the documented build metadata.
 
-## Verified behavior
+## Cloud validation
 
-Production build, TypeScript, lint, documentation consistency, all 33 current documentation routes plus five application pages, search, chart rendering, FAQ expansion, and whitepaper assets passed checks. Browser checks cover logos, scoped links, the PDF viewer and download, current research, actual search, and mobile layouts under /document. Removed whitepaper and historical documentation URLs return 404 and do not appear in search.
+The production build, TypeScript, lint, documentation checks, reference-cycle reserve arithmetic, source integrity, and chat route/provider-mock checks pass. The production deployment check covers 34 documentation pages and five application pages, exact PDF/image assets, PDF content type/disposition, current search content, removed-source/history 404s, and research redirects.
 
-Real AI answers still require `GEMINI_API_KEY` in the hosting environment. Hosting deployment has not been confirmed. No laptop filesystem or local installation was used.
+Browser validation uses a local proxy that serves main-website HTML outside `/document`, to exercise the deployment boundary. It checks logos, scoped navigation, drand search navigation, current mechanics and economics, PDF-only controls and exact downloaded bytes, chat input/status handling and conversation context with a mock, mobile layouts, and browser errors. No external Gemini response is asserted by a mock.
 
-## Desktop homepage
+Google Gemini 2.5 Flash requires `GEMINI_API_KEY` in the deployed documentation server. The key was absent in this cloud runtime, so a live model response was not tested. The main site's deployment, live application behavior, contract code, and operational balances are not verified by these documentation checks. All work was performed in the cloud.
 
-![Updated desktop homepage](homepage.png)
+## Captures
 
-## Referral documentation
+![Documentation homepage](homepage.png)
 
-![Three-plan referral documentation](referral.png)
+![Referral documentation](referral.png)
 
-## Mobile homepage
+![Current whitepaper cover](whitepaper-cover.png)
 
-![Updated mobile homepage](mobile-homepage.png)
+![PDF-only whitepaper viewer](whitepaper.png)
 
-## Whitepaper cover and contents
+![Current market research](market.png)
 
-![Revised whitepaper cover](whitepaper-cover.png)
+![drand cycle mechanics](mechanics.png)
 
-## Whitepaper viewer
+![Reserve accounting](economics.png)
 
-![Scoped PDF viewer and download](whitepaper.png)
+![Keeper operations](operations.png)
 
-## Current market research
+![Mobile homepage](mobile-homepage.png)
 
-![Source-checked current research](market.png)
+![Mobile whitepaper](mobile-whitepaper.png)
+
+![Mobile mechanics](mobile-mechanics.png)
+
+![Mobile economics](mobile-economics.png)

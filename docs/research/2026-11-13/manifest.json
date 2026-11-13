@@ -1,0 +1,51 @@
+{
+  "checkedAt": "2026-11-13",
+  "sources": [
+    {
+      "id": "robinhood-mainnet",
+      "title": "Robinhood mainnet network registry",
+      "url": "https://raw.githubusercontent.com/ethereum-lists/chains/4a2f1946a185a3e218f7f0b16a9d2f3746c2b40b/_data/chains/eip155-4663.json",
+      "commit": "4a2f1946a185a3e218f7f0b16a9d2f3746c2b40b",
+      "sha256": "d24976a51552d01f7b4710030c8be693c31c31fe3706ebad21c12c45fa3841f4",
+      "snapshot": "docs/research/2026-11-13/robinhood-mainnet.json",
+      "remoteSha256": "c4bd4142234b1ba9fffeadff83f39643209a06828bb0e82f6207532ed48f85d0"
+    },
+    {
+      "id": "robinhood-testnet",
+      "title": "Robinhood testnet network registry",
+      "url": "https://raw.githubusercontent.com/ethereum-lists/chains/4a2f1946a185a3e218f7f0b16a9d2f3746c2b40b/_data/chains/eip155-46630.json",
+      "commit": "4a2f1946a185a3e218f7f0b16a9d2f3746c2b40b",
+      "sha256": "659075914dabca93352f409a8192b2b41acf8cf3181a9df456b463e10d06e9d3",
+      "snapshot": "docs/research/2026-11-13/robinhood-testnet.json",
+      "remoteSha256": "36142d363fa83f77fa6ebfa3d5b62b409dc5080c161c0e4eae8cef4d499c2362"
+    },
+    {
+      "id": "erc721",
+      "title": "ERC-721 token standard",
+      "url": "https://raw.githubusercontent.com/ethereum/ercs/48dc87a2897c1d412d6df688c2d7df1229f2b30c/ERCS/erc-721.md",
+      "commit": "48dc87a2897c1d412d6df688c2d7df1229f2b30c",
+      "sha256": "442df71ad222ea57888a8d07fb0626e8f94328e308908888c1bf6a49defc1830",
+      "snapshot": "docs/research/2026-11-13/erc721.json",
+      "remoteSha256": "238787165c08ac748928ffad57a24045802174bb38220af9e7b63c44778b7372"
+    },
+    {
+      "id": "drand-schemes",
+      "title": "drand cryptographic scheme implementation",
+      "url": "https://raw.githubusercontent.com/drand/drand/e8dd607147c676086312b21c22d923dd6a07209a/crypto/schemes.go",
+      "commit": "e8dd607147c676086312b21c22d923dd6a07209a",
+      "snapshot": "docs/research/2026-11-13/drand-schemes.json",
+      "sha256": "48e1f7941709ced4f030bce38073fbe2b77279eb24239498a0a8e0af1fb56519",
+      "remoteSha256": "58f32452ce9e38e9f25d8692baa1c51b9cfac0167d899aff44cbe70c11a04629"
+    }
+  ],
+  "observations": {
+    "mainnetChainId": 4663,
+    "testnetChainId": 46630,
+    "nativeCurrency": "ETH"
+  },
+  "limitations": [
+    "Public drand API access was blocked from the documentation cloud environment.",
+    "FOS ProcessorV2 behavior follows the supplied November 13 implementation summary, not independently checked deployed Solidity.",
+    "No FOS activity counts or performance measurements were independently reproduced."
+  ]
+}

@@ -5,11 +5,9 @@ description: Terms and Conditions of Use for the FOS Protocol
 
 # Terms and Conditions of Use
 
-**Last Updated:** October 12, 2026 | **Version:** 3.0 – Robinhood Contract Documentation Revision
+**Effective reference date:** November 13, 2026
 
-> **IMPORTANT NOTICE:** These Terms govern the use of a digital collectibles platform operating as an NFT seller with optional promotional giveaways. The Protocol does not offer gambling, lotteries, betting, investment products, or financial services of any kind.
-
-The project policy statements below do not constitute an independent legal determination. The mechanics include paid mints, weighted random selection, and allocations; applicable classification must be reviewed for each jurisdiction. Contract owners have the configuration permissions described in the technical reference.
+These terms describe participation in the FOS digital collectibles platform and its protocol-defined promotional distributions. Paid mints, weighted selection, allocations, direct referrals, and contract-defined recovery are described in the linked documentation. Applicable legal requirements depend on product mechanics and jurisdiction; this page is not a legal determination or professional advice.
 
 BY CONNECTING A WALLET OR INTERACTING WITH THE SMART CONTRACTS, YOU CONFIRM THAT YOU HAVE READ, UNDERSTOOD, AND AGREED TO THESE TERMS.
 
@@ -19,7 +17,7 @@ BY CONNECTING A WALLET OR INTERACTING WITH THE SMART CONTRACTS, YOU CONFIRM THAT
 
 | Term | Definition |
 | :--- | :--- |
-| **"Protocol"** | The decentralized, non-custodial smart contract system known as FOS, with user-facing contracts on Robinhood Chain and the specified Base VRF/CCIP randomness integration. |
+| **"Protocol"** | The decentralized, non-custodial smart contract system known as FOS, with user-facing contracts on Robinhood Chain and drand evmnet signature verification by ProcessorV2. |
 | **"Fos Digital Collectible" or "NFT"** | A unique ERC-721 digital collectible representing digital art and associated utility. |
 | **"User"** | Any person who accesses the Protocol or interacts with its smart contracts. |
 | **"Fos Team"** | The original developers and maintainers of the Protocol interface. |
@@ -30,7 +28,7 @@ BY CONNECTING A WALLET OR INTERACTING WITH THE SMART CONTRACTS, YOU CONFIRM THAT
 
 **Product-First Sale:** The Fos Digital Collectible is a standalone digital art and utility product. The User's payment is made solely in exchange for the NFT itself.
 
-**No Financial Purpose:** The NFT is not offered or sold as an investment, financial instrument, security, or store of value. No purchase is made with an expectation of profit.
+**Product Purpose:** Fos Digital Collectibles are marketed as digital art and utility products. No purchase guarantees a financial return, value appreciation, or liquidity.
 
 ---
 
@@ -42,30 +40,25 @@ BY CONNECTING A WALLET OR INTERACTING WITH THE SMART CONTRACTS, YOU CONFIRM THAT
 
 ---
 
-## 4. No Gambling, Lottery, or Betting
+## 4. Participation and Allocations
 
-The Protocol **does not** involve:
-*   Wagering, staking, or betting
-*   Lotteries, raffles, or games of chance
-*   Loss-for-gain structures
-
-The purchase price is paid solely for the NFT.
+Paid mints fund the configured pool contribution and admin fee. Eligible mint records participate under stored cycle rules and selection weights. A public future-beacon commitment determines the signature used for verifiable selection. No purchase guarantees an allocation or a financial return. Users must follow the eligibility and geographic restrictions below.
 
 ---
 
 ## 5. Non-Custodial Architecture
 
-*   The Protocol is **non-custodial**. The Fos Team does not control, store, or access User private keys or assets.
+*   The Protocol is **non-custodial**. The interface does not request or hold User private keys. Contracts hold cycle pools, reserves, and deferred amounts under their stated rules and roles.
 *   All transactions are executed by **autonomous smart contracts**. The Fos Team cannot reverse, modify, or cancel blockchain transactions.
 
 ---
 
 ## 6. Fees, Gas, and Finality
 
-*   **Blockchain Finality:** Transactions are irreversible. All NFT sales are final. No refunds are possible.
+*   **Blockchain Finality:** Confirmed transactions cannot be reversed by the interface. The seven-day pool-contribution recovery described below is a separate contract action; applicable mandatory consumer rights are not waived by this statement.
 *   **Gas Fees:** Users are solely responsible for all blockchain gas fees.
 
-> **Promotional distribution timing and fees:** The 500th mint closes a cycle and initiates a cross-chain randomness request. Selection and distribution occur later, after VRF and CCIP processing. Gas, bridge, and oracle fees vary; no fixed 18× multiplier or completion-time guarantee is stated.
+> **Completion and recovery:** The final configured position closes its cycle and commits to a future drand beacon; the next cycle opens immediately. Anyone may finalize the closed cycle with the eligible signature, paying gas. After seven days, a closed and unfinalized cycle is eligible for `refundRound`. This returns each position's contribution to its recorded purchaser, including free-position contributions; admin fees and gas are excluded. Failed transfers become deferred claims. A finalized cycle cannot be refunded, and a refunded cycle cannot be finalized. Costs and completion times vary.
 
 ---
 

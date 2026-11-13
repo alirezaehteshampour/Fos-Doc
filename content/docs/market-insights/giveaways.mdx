@@ -1,41 +1,38 @@
 ---
 title: Promotional Distribution Trust
-description: Evidence, user visibility, and measurable reliability for promotional distributions
+description: Verifiable commitments, completion visibility, payment evidence, and recovery
 ---
 
 # Promotional Distribution Trust Research
 
-**Research updated: October 20, 2026.** The analysis below evaluates observable trust controls for digital collectibles and promotional distributions. It does not present an unsourced consumer survey or claim that smart contracts establish legal compliance.
+**Source review: November 13, 2026.** This report evaluates observable controls. It does not invent survey results or equate on-chain automation with independent security certification.
 
-## Evidence that users can inspect
+## What a user can inspect
 
-| Question | FOS information to expose | Verification basis |
+| Question | Information to expose | Verification basis |
 | :--- | :--- | :--- |
-| What asset did I receive? | Collection, token ID, original mint record, current ownership | ERC-721 ownership and transfer interfaces [5] |
-| What was the purchase charge? | Exact configured ETH price, admin share, and cycle contribution | FOSNFT/Processor state and successful transaction receipt |
-| How was selection performed? | Stored cycle weights, request correlation, Base VRF response, and return delivery | VRF service documentation [4], messaging chain identities [3], and final deployed integration |
-| Was my allocation paid? | Allocated amount, direct-transfer result, or deferred claim balance | Processor accounting and confirmed claim receipt |
-| Is a certificate currently active? | Verify origin and getStatus result | Specified Verify contract state; official existence alone is insufficient |
-| Who may change configuration? | Actual owners, supported settings, and future-cycle effects | Final contract permissions and current on-chain values |
-
-The product specification describes these mechanisms. Public evidence of a deployed FOS service must come from verified addresses and actual transactions; external protocol documentation alone cannot supply it.
+| Which collectible did I receive? | Token, collection, position, recorded purchaser, current ownership | Successful mint receipt and ERC-721 ownership [3] |
+| How was the cycle committed? | Stored rules, closure time, exact future beacon round | ProcessorV2 cycle state and verified code |
+| How was selection reproduced? | Public signature, fixed key, exact hash encodings, pool ordering, selected records | On-chain verification and public selection function; drand scheme context [4] |
+| Can anyone complete it? | Eligible beacon, pending cycles, public finalization, transaction costs | Verified ABI, current state, and finalization receipts |
+| Was the allocation or refund paid? | Amount, transfer result, deferred liability, claim receipt | Contract accounting and confirmed transactions |
+| Is a certificate active? | Origin record and current status | Verify state, independently of mere token existence |
 
 ## User journey and failure visibility
 
-Show purchase confirmation separately from promotional distribution completion. The last mint initiates the specified Base VRF/CCIP flow; a successful mint receipt does not show that randomness has returned. A rejected ETH transfer should show a deferred claim rather than disappear from the interface.
+The final mint closes its cycle, records a future beacon, and immediately opens the next cycle. Allocation processing follows a separate eligible finalization. Show these stages separately. The first five positions are double-weighted in the reported configuration, and each mint record is selected at most once. One wallet can have multiple selected records.
 
-Display collectible selection weights and 1/6/10 recipient groups clearly. A wallet may have multiple eligible mint records, but each selected record is removed from further selection in that cycle. Purchasing a collectible does not guarantee an allocation.
+Make the zero purchase value and gas cost of positions 5 and 10 clear in every reference cycle. If FOSNFT cannot fund a free contribution, disclose the funding block rather than inviting an ordinary paid mint. A keeper gas shortage affects automatic submission and can be covered by another caller; it does not fund free positions.
 
-## What to measure
+Show the seven-day refund eligibility and terminal state. A refund returns each position's contribution, not its admin fee or gas. Failed direct transfers remain visible as claimable liabilities. Finalized and refunded cycles are mutually exclusive.
 
-Use actual event and transaction data to report request-to-result latency, delivery success, direct-transfer success, deferred claims created, and deferred claims completed. State the observation window and sample size. Separate failures caused by user transaction inputs from pending cross-chain messages and rejected recipient transfers.
+## Measure actual reliability
 
-Usability claims require measured task completion, support requests, or a documented user study. Numerical survey, conversion, retention, and comparison claims should include the underlying dataset, sample definition, observation period, and method. This report does not invent study results or present unmeasured FOS performance as observed data.
+Measure closure-to-beacon, beacon-to-finalization, caller type, gas usage, transfer outcomes, deferred claims, and refunds with a stated observation window and sample size. Distinguish unavailable beacon data, RPC failures, reserve shortages, insufficient sender gas, and rejected recipient transfers. Usability claims need task completion data or a documented study. Supplied operational observations are not independently reproduced performance measurements.
 
 ## Sources
 
-1. [Robinhood mainnet network registry](https://raw.githubusercontent.com/ethereum-lists/chains/4a2f1946a185a3e218f7f0b16a9d2f3746c2b40b/_data/chains/eip155-4663.json) — pinned source revision, checked October 20, 2026.
-2. [Robinhood testnet network registry](https://raw.githubusercontent.com/ethereum-lists/chains/4a2f1946a185a3e218f7f0b16a9d2f3746c2b40b/_data/chains/eip155-46630.json) — pinned source revision, checked October 20, 2026.
-3. [Chainlink chain selector registry](https://raw.githubusercontent.com/smartcontractkit/chain-selectors/9a0d5970fd1edad07dc066f67f41a9dceafae231/selectors.yml) — pinned source revision, checked October 20, 2026.
-4. [Chainlink VRF v2.5 supported networks](https://raw.githubusercontent.com/smartcontractkit/documentation/b368069a966afd6a4521af48eb2990af4ab2d75e/src/content/vrf/v2-5/supported-networks.mdx) — pinned source revision, checked October 20, 2026.
-5. [ERC-721 token standard](https://raw.githubusercontent.com/ethereum/ercs/48dc87a2897c1d412d6df688c2d7df1229f2b30c/ERCS/erc-721.md) — pinned source revision, checked October 20, 2026.
+1. [Robinhood mainnet network registry](https://raw.githubusercontent.com/ethereum-lists/chains/4a2f1946a185a3e218f7f0b16a9d2f3746c2b40b/_data/chains/eip155-4663.json) — pinned source, checked November 13, 2026.
+2. [Robinhood testnet network registry](https://raw.githubusercontent.com/ethereum-lists/chains/4a2f1946a185a3e218f7f0b16a9d2f3746c2b40b/_data/chains/eip155-46630.json) — pinned source, checked November 13, 2026.
+3. [ERC-721 token standard](https://raw.githubusercontent.com/ethereum/ercs/48dc87a2897c1d412d6df688c2d7df1229f2b30c/ERCS/erc-721.md) — pinned source, checked November 13, 2026.
+4. [drand cryptographic scheme implementation](https://raw.githubusercontent.com/drand/drand/e8dd607147c676086312b21c22d923dd6a07209a/crypto/schemes.go) — pinned source, checked November 13, 2026.

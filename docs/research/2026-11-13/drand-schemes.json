@@ -1,0 +1,13 @@
+{
+  "source": "https://raw.githubusercontent.com/drand/drand/e8dd607147c676086312b21c22d923dd6a07209a/crypto/schemes.go",
+  "commit": "e8dd607147c676086312b21c22d923dd6a07209a",
+  "checkedAt": "2026-11-13",
+  "remoteSha256": "58f32452ce9e38e9f25d8692baa1c51b9cfac0167d899aff44cbe70c11a04629",
+  "observations": {
+    "scheme": "bls-bn254-unchained-on-g1",
+    "purpose": "BN254 signatures on G1 for EVM compatibility",
+    "verification": "VerifyBeacon verifies a recovered signature against a public key and beacon digest",
+    "apiRandomness": "RandomnessFromSignature uses SHA-256; this does not replace the supplied FOS keccak256 signature rule",
+    "boundary": "This source does not verify FOS deployment settings, evmnet cadence, or transaction outcomes."
+  }
+}

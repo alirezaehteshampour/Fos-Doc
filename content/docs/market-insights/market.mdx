@@ -1,55 +1,51 @@
 ---
 title: Digital Collectibles & Loyalty Research
-description: Source-checked October 2026 ecosystem evidence, product fit, and adoption methodology
+description: Robinhood and drand evidence, product-fit hypotheses, and measurable adoption
 ---
 
-# Digital Collectibles & Loyalty Market Research
+# Digital Collectibles & Loyalty Research
 
-**Research updated: October 20, 2026.** This report uses source-checked network metadata, service documentation, and the ERC-721 standard to evaluate the current FOS opportunity. It separates verified infrastructure facts, the supplied FOS product specification, and proposed measures of adoption.
+**Source review: November 13, 2026.** This report distinguishes externally checked network and protocol facts, supplied FOS implementation details, and proposed adoption measures. It does not present an unmeasured market-size forecast or claim observed demand without a dataset.
 
-## Current ecosystem evidence
+## Infrastructure evidence
 
-| Observation | Source evidence | Meaning for FOS |
+| Observation | Source | Relevance |
 | :--- | :--- | :--- |
-| Robinhood mainnet is registered as chain 4663, with native ETH | Mainnet network registry [1] | Wallet configuration and user purchase flows must target Robinhood |
-| Robinhood testnet is a separate chain, 46630 | Testnet network registry [2] | Test activity must be excluded from production adoption measurements |
-| Chainlink lists Robinhood mainnet/testnet and Base mainnet chain selectors | Chainlink selector registry [3] | Chain identity can be cross-checked; a registry entry does not establish an active FOS messaging lane |
-| Chainlink documents VRF v2.5 on Base mainnet | Vendor supported-network documentation [4] | The specified Base randomness leg has a documented service target; final integration and funding still need validation |
-| ERC-721 is a final standard for non-fungible assets | ERC-721 standard [5] | Collectible ownership and transfer interfaces can use an established standard |
+| Robinhood mainnet uses chain ID 4663 and native ETH | Mainnet registry [1] | Wallets and accounting must use the correct environment |
+| Robinhood testnet uses separate chain ID 46630 | Testnet registry [2] | Exclude test traffic from production adoption measures |
+| ERC-721 specifies non-fungible ownership and transfers | ERC-721 standard [3] | Asset ownership and certificate status can be inspected separately |
+| drand implements threshold-signature verification and an EVM-compatible BN254 scheme | Cryptographic implementation [4] | Public signature verification is a documented protocol capability; FOS constructor settings still require verification |
 
-The Chainlink selector values checked in this revision are Robinhood mainnet **6180753054346818345**, Robinhood testnet **2032988798112970440**, and Base mainnet **15971525489660198786**. These are messaging selectors, not wallet chain IDs, contract addresses, adoption counts, or evidence of a deployed FOS bridge.
+The supplied FOS summary specifies evmnet, three-second beacons, an immutable public key, and commitment to a beacon 20 rounds ahead. Those deployment details are project-supplied information; upstream protocol code does not independently confirm them. Direct public-beacon API access and deployed FOS code were not verified in this review.
 
-## Market segments and product fit
+## User segments and product fit
 
-| Segment | User need | Current FOS model | Measure of actual demand |
+| Segment | Need | FOS design | Measure of actual demand |
 | :--- | :--- | :--- | :--- |
-| Digital collectors | Identifiable collectibles and visible provenance | ERC-721 collectibles and optional Verify certificates | Distinct production minters, completed acquisitions, repeat participation |
-| Community participants | Clear participation rules and transparent allocation accounting | 500-collectible cycles, published weights, verifiable selection, and deferred claims | Cycle completion time, successful allocations, claim completion |
-| Community advocates | Simple direct referral attribution | Independent $2/$5/$10 plans with a fixed direct referrer | Direct registrations, paid upgrades, retained active referrers |
-| Integrators | Inspectable interfaces and reliable state | Separate FOSNFT, Processor, Referral, and Verify responsibilities | Verified deployment interfaces, successful integration and delivery tests |
+| Digital collectors | Visible assets and provenance | Collectibles and optional origin certificates | Successful acquisitions, distinct production minters, repeat participation |
+| Community participants | Inspectable allocation rules | Stored cycle rules, public beacon verification, public finalization, and recovery | Cycle completion, finalization latency, completed allocations and claims |
+| Community advocates | Direct attribution | Independent plans with a fixed direct referrer | Valid registrations, paid upgrades, and active referrers |
+| Integrators | Reliable public state | Separate contract responsibilities and explicit terminal states | Verified ABI integrations, event reconciliation, signature verification tests |
 
-These are product-fit hypotheses, not evidence that the segments have already adopted FOS. The cited infrastructure sources do not report FOS users, sales, market share, or revenue.
+These segments are product-fit hypotheses. Network registries, standards, and cryptographic source code do not report FOS users, sales, market share, or revenue.
 
-## Economic accessibility
+## Accessibility and sustainability
 
-The supplied product model sets nominal collectible prices at $3, $13, and $25. Actual purchase prices are configured in ETH. Five positions per 500-collectible cycle are gas-only for the purchaser: **1% of cycle positions**. Their allocation contributions remain funded from FOSNFT reserves.
+Nominal collection labels are $3, $13, and $25; actual amounts use configured ETH prices. In the reported **20-position test configuration**, positions **5 and 10** are gas-only for users: **10% of positions**. FOSNFT pays their complete contributions. The first five positions have double selection weight. These settings belong to the configured cycles and are not a universal production-capacity claim.
 
-Per-collectible allocation-pool fractions are **95%, 97%, and 98%**, respectively. These describe accounting flows; they are not individual returns, market-wide retention rates, or evidence that operations have zero cost. Gas, oracle fees, message delivery, and user-claim costs affect the practical experience. See [collection economics](/docs/market-insights/economics) for the complete conservation tables.
+Pool fractions per paid mint are 95%, 97%, and 98%. These are accounting shares, not individual returns. With two free positions in a 20-position cycle, the free-position contributions exceed that cycle's admin fees at the nominal model prices. Sustained operation requires carried reserves or top-ups. Keeper gas is an additional, separate expense. See [economics](/docs/market-insights/economics).
 
-## Competitive evaluation
+## Comparative criteria
 
-Evaluate any collectibles or loyalty platform against the same criteria: asset ownership, explicit fees, eligibility rules, recipient-selection evidence, settlement status, administrative powers, and recovery from rejected transfers. FOS's specified design offers explicit cycle rules and separate contract responsibilities; it also introduces a cross-chain service dependency that must be monitored. This is a design comparison, not a measured ranking against named competitors.
+Compare asset ownership, fees, eligibility, selection evidence, operator authority, completion availability, and recovery paths across platforms. FOS's stated design offers public signature verification and permissionless completion; it still depends on beacon availability, valid contracts, a funded submitting wallet, and network access. These are design properties and dependencies, not a measured competitor ranking.
 
-## Adoption measurement plan
+## Adoption measurement
 
-Record the reporting period, chain, verified contract addresses, successful receipts, and deduplication rules before publishing activity statistics. Distinguish unique wallets from people, registrations from active participants, primary acquisitions from secondary transfers, and accrued allocations from completed payments. Exclude testnet traffic, failed transactions, self-transfers, and repeated indexer events from production totals.
-
-The cited sources do not supply a measured FOS adoption or market-size series. Publish such figures only with the underlying dataset, period, chain scope, and measurement method. This report makes no numerical market-size or platform-share forecast.
+Record reporting period, network, verified addresses, successful receipts, and deduplication rules. Distinguish wallets from people, registrations from active participation, allocations from settled payments, and refunds from completed distributions. Exclude test activity, failed transactions, repeated events, and self-transfers from production demand totals. Publish actual datasets and methods before presenting numerical adoption or market-share claims.
 
 ## Sources
 
-1. [Robinhood mainnet network registry](https://raw.githubusercontent.com/ethereum-lists/chains/4a2f1946a185a3e218f7f0b16a9d2f3746c2b40b/_data/chains/eip155-4663.json) — pinned source revision, checked October 20, 2026.
-2. [Robinhood testnet network registry](https://raw.githubusercontent.com/ethereum-lists/chains/4a2f1946a185a3e218f7f0b16a9d2f3746c2b40b/_data/chains/eip155-46630.json) — pinned source revision, checked October 20, 2026.
-3. [Chainlink chain selector registry](https://raw.githubusercontent.com/smartcontractkit/chain-selectors/9a0d5970fd1edad07dc066f67f41a9dceafae231/selectors.yml) — pinned source revision, checked October 20, 2026.
-4. [Chainlink VRF v2.5 supported networks](https://raw.githubusercontent.com/smartcontractkit/documentation/b368069a966afd6a4521af48eb2990af4ab2d75e/src/content/vrf/v2-5/supported-networks.mdx) — pinned source revision, checked October 20, 2026.
-5. [ERC-721 token standard](https://raw.githubusercontent.com/ethereum/ercs/48dc87a2897c1d412d6df688c2d7df1229f2b30c/ERCS/erc-721.md) — pinned source revision, checked October 20, 2026.
+1. [Robinhood mainnet network registry](https://raw.githubusercontent.com/ethereum-lists/chains/4a2f1946a185a3e218f7f0b16a9d2f3746c2b40b/_data/chains/eip155-4663.json) — pinned source, checked November 13, 2026.
+2. [Robinhood testnet network registry](https://raw.githubusercontent.com/ethereum-lists/chains/4a2f1946a185a3e218f7f0b16a9d2f3746c2b40b/_data/chains/eip155-46630.json) — pinned source, checked November 13, 2026.
+3. [ERC-721 token standard](https://raw.githubusercontent.com/ethereum/ercs/48dc87a2897c1d412d6df688c2d7df1229f2b30c/ERCS/erc-721.md) — pinned source, checked November 13, 2026.
+4. [drand cryptographic scheme implementation](https://raw.githubusercontent.com/drand/drand/e8dd607147c676086312b21c22d923dd6a07209a/crypto/schemes.go) — pinned source, checked November 13, 2026.

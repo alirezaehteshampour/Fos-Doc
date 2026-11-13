@@ -11,6 +11,7 @@
         "campaign-contract",
         "---Application---",
         "application",
+        "operations",
         "security",
         "apis"
     ]

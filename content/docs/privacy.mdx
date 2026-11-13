@@ -1,87 +1,38 @@
 ---
 title: Privacy Policy
-description: How FOS handles your data
+description: Documentation chat data, public blockchain activity, and privacy choices
 ---
 
 # Privacy Policy
 
-**Effective Date:** December 15, 2025 | **Project:** FOS
+**Reference date:** November 13, 2026
 
-At **FOS**, your privacy is our priority. This policy explains what data we collect, how it is used, and your rights.
+## Documentation website
 
----
+This site serves documentation and search. It does not require a wallet connection to read pages. Hosting and network infrastructure may process request metadata, such as IP address, for delivery and security. Actual logging and retention depend on the deployed infrastructure and require operator confirmation.
 
-## 1. Data We Collect
+## AI assistant
 
-We only collect the following information:
+When you submit a chat question, the server sends the question, bounded recent conversation context, and current FOS documentation to **Google Gemini** to generate an answer. The API key stays on the server. Do not submit private keys, recovery phrases, passwords, or sensitive personal information.
 
-| Data Type | Purpose |
-| :--- | :--- |
-| **Wallet Address** | The blockchain wallet address you connect to our platform. |
-| **Social Account IDs** | (Whitelist Only) Temporarily processed to verify eligibility. |
-| **Technical Data** | IP addresses processed momentarily for security and access compliance. |
+The chat route accepts a question of up to 2,000 characters and up to ten context messages within its documented size limits. The widget keeps the visible conversation in browser memory while it is mounted; the supplied implementation does not write chat messages to browser storage or a repository database. Provider and hosting processing or retention follow their applicable configuration and policies. The route records a generic provider-failure message without logging raw provider errors.
 
-> **Important:** We do **not** collect your name, email, phone number, government ID, or other traditional personally identifiable information (PII).
+You may read the documentation without using chat. The assistant is informational and does not execute transactions or inspect your private wallet information.
 
----
+## Main application and public transactions
 
-## 2. How We Use Wallet Addresses
+The separate transaction application uses wallet addresses for minting, direct-referral attribution, allocation and refund accounting, and certificates. A configured allowlist campaign may process social account identifiers for eligibility; publish its actual collection and retention policy before use.
 
-Wallet addresses are used exclusively for:
+Wallet addresses, transactions, contract state, and submitted beacon signatures are publicly visible through Robinhood Chain infrastructure. Public blockchain activity is pseudonymous rather than guaranteed anonymous and can be correlated. Disconnecting a wallet or closing this website does not erase on-chain data.
 
-*   Facilitating NFT minting and purchases
-*   Recording allocation and referral accounting
-*   Supporting on-chain transactions and smart contract functionality
-*   Optional analytics of on-chain activity **without linking to identity**
+## Security and choices
 
-No wallet addresses are ever sold, shared, or used for marketing purposes.
+The interface does not require wallet private keys or recovery phrases. Protect those credentials and check transaction details in your wallet. No system can promise absolute protection from unauthorized access or data loss.
 
----
+Contact the project about applicable off-chain access, correction, or deletion requests. Mandatory privacy rights depend on jurisdiction and the actual processing involved. Data that is independently published on a blockchain cannot be removed by this documentation interface.
 
-## 3. On-Chain Transparency
+## Age and contact
 
-Because all transactions occur on the blockchain:
+The project access policy is for adults aged 18 or older. Do not submit data on behalf of minors.
 
-*   Your wallet address and associated activity are publicly visible on **Robinhood Chain explorers**; the specified VRF/CCIP integration also produces public records on Base.
-*   This transparency is inherent to blockchain technology and is **outside our control**.
-
----
-
-## 4. Storage & Security
-
-*   Wallet addresses are stored securely and **cannot be accessed by unauthorized parties**.
-*   We implement strong technical safeguards to protect against data loss or unauthorized access.
-*   Data is retained **only as long as needed** to facilitate NFT and allocation functionalities.
-
----
-
-## 5. No Third-Party Linking
-
-We do not link wallet addresses to off-chain identities. Wallet activity is **pseudonymous**, not guaranteed anonymous, and public activity may be correlated.
-
----
-
-## 6. Your Rights
-
-*   You may **disconnect your wallet** at any time.
-*   You may contact us about off-chain data access or deletion. Disconnecting a wallet does not erase public blockchain history.
-
----
-
-## 7. Children
-
-Our platform is **not intended for individuals under 18**. We do not knowingly collect wallet addresses or verification data from minors.
-
----
-
-## 8. Updates
-
-We may update this privacy policy to reflect changes in our practices or regulations. The **latest version** will always be available on our website.
-
----
-
-## 9. Contact
-
-For questions regarding this privacy policy, please contact:
-
-**Email:** privacy@fos.ooo
+For privacy questions contact **privacy@fos.ooo**. Updates to this policy are published on this page.

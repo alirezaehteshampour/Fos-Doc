@@ -1,111 +1,85 @@
 ---
 title: FAQ
-description: Robinhood networks, referral plans, cycle selection processes, deferred claims, and certificates
+description: Robinhood access, drand completion, recurring free positions, recovery, referrals, and AI
 ---
 
 import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 
 # FOS Help Center & FAQ
 
-## Networks and access
-
 <Accordions>
 <Accordion title="What is FOS?">
-FOS offers Fos Digital Collectibles with protocol-defined promotional distributions, independent referral plans, and authenticity certificates. User-facing contracts are on Robinhood Chain. The specified randomness architecture uses Chainlink VRF on Base and CCIP messaging between the networks.
+FOS offers Fos Digital Collectibles, protocol-defined promotional distributions, independent direct-referral plans, and optional authenticity certificates. User-facing contracts operate on Robinhood Chain. ProcessorV2 verifies public drand evmnet signatures on-chain.
 </Accordion>
-<Accordion title="Which network do I use?">
-Use Robinhood Chain for NFT, referral, and Verify transactions. Mainnet is chain ID 4663; Robinhood testnet is 46630. Base is the randomness-service side, not the user minting network. See the [network reference](/docs/protocol/platform) before connecting.
-</Accordion>
-<Accordion title="Which wallets are supported?">
-MetaMask and Coinbase Wallet are documented integration targets for the main application. Configure the correct Robinhood network and verify compatibility in that app. This documentation site does not mint NFTs or connect a wallet for transactions.
+<Accordion title="Which network and wallet should I use?">
+Use the configured Robinhood environment: mainnet chain ID 4663 or testnet 46630. Confirm the actual RPC chain ID and verified contract addresses. MetaMask and Coinbase Wallet are integration targets for the separate transaction app. This documentation site does not execute wallet transactions.
 </Accordion>
 <Accordion title="Who can participate?">
-The existing project terms require age 18 or older and restrict the United States, Canada, the United Kingdom, the EEA, China, and sanctioned jurisdictions. Read the [terms](/docs/terms); do not bypass access restrictions using a VPN.
+Project policy requires age 18 or older and excludes the United States, Canada, United Kingdom, EEA, China, and sanctioned jurisdictions. Read the [terms](/docs/terms) and do not bypass restrictions.
 </Accordion>
-<Accordion title="What is the FOS product and distribution model?">
-FOS sells Fos Digital Collectibles as NFT consumer products. Protocol-defined promotional distributions are a loyalty feature for eligible collectible mint records. Purchasing a collectible does not guarantee an allocation. Selection uses the documented weights and verifiable randomness. This explains the product model; jurisdiction-specific legal questions require qualified advice.
+<Accordion title="What are the prices and cycle settings?">
+Buddy, Samurai, and Noble have nominal $3/$13/$25 labels and 5%/3%/2% admin fees. Exact payment is the configured ETH amount. The supplied reference configuration has 20 positions and 17 selected mint records; capacity and allocation rules are stored per cycle. Read the actual selected cycle rather than assuming a universal capacity.
 </Accordion>
-</Accordions>
-
-## Collectibles and cycles
-
-<Accordions>
-<Accordion title="What are the collection prices and fees?">
-Buddy (type 3) has a nominal $3 price and 5% admin fee; Samurai (type 13) is $13 with 3%; Noble (type 25) is $25 with 2%. Actual payments use configured ETH prices. Read [collection economics](/docs/protocol/mechanics) for pool contributions and reserves.
+<Accordion title="Which positions are free, and does this repeat?">
+In the reported configuration, positions 5 and 10 are free in every cycle of every collection. The user sends zero purchase value and pays gas. FOSNFT supplies the full pool contribution. This recurring rule is separate from a Genesis allowlist campaign.
 </Accordion>
-<Accordion title="Which mint positions are free?">
-Positions 10, 100, 200, 300, and 400 in each collection cycle require zero purchase payment from the user. Network gas still applies. FOSNFT funds their full pool contributions from its reserved balance. This is separate from the planned Genesis whitelist campaign.
+<Accordion title="Why can a free mint be blocked?">
+FOSNFT must have enough ETH to fund the contribution. If it does not, the cycle stops at that free position until the contract is topped up. Sending the ordinary paid price cannot bypass the free position. Current-cycle withdrawal protection does not budget all future cycles.
 </Accordion>
-<Accordion title="What does double weight mean?">
-Collectibles 1–100 have two selection entries; 101–500 have one. All entries for a selected collectible are removed, so the collectible cannot receive another allocation in that cycle. Positions 10 and 100 are both free and double-weighted. Weight is not a guaranteed award.
+<Accordion title="Which positions have double weight?">
+The first five positions each have two selection entries, and the others have one. A 20-position cycle begins with 25 entries. Position 5 is both free and double-weighted; position 10 has ordinary weight. All copies of a selected record are removed, so a record cannot be selected twice. One wallet may receive allocations through multiple distinct records.
 </Accordion>
-<Accordion title="What happens at the Green Eye, collectible 500?">
-The collection cycle closes and starts a CCIP request to the Base VRF integration. Randomness is produced on Base and returned through CCIP to Robinhood. Processor then selects collectibles, processes allocations, and starts the next cycle. This is asynchronous, not a single last-mint transaction.
+<Accordion title="What happens at the last mint?">
+That transaction closes the cycle and commits to the current drand round plus 20, approximately 60 seconds ahead at three-second intervals. The next cycle opens immediately. Once the committed signature is published and eligible, a separate finalization verifies it, selects records, and attempts allocations.
 </Accordion>
-<Accordion title="Does the last mint always cost 18 times ordinary gas?">
-No fixed 18× multiplier or stipend policy is established by the new specification. Check the wallet estimate and final oracle/CCIP funding policy. Gas and response time vary with the networks and integration.
+<Accordion title="Who provides the random value?">
+The supplied configuration uses drand evmnet, a public threshold-BLS beacon operated by the League of Entropy. ProcessorV2 verifies the exact committed signature against its deployment-fixed public key. The future signature is not available when the cycle closes. Contract verification and the beacon's security assumptions remain important.
+</Accordion>
+<Accordion title="Can anyone complete a pending cycle?">
+Yes. Anyone can submit the exact committed signature through `finalizeDraw` once its contract time and state checks pass. The usual keeper polls every four seconds. The caller pays gas. The same signature and stored cycle produce the same result regardless of who submits them.
+</Accordion>
+<Accordion title="When does the app help me finalize?">
+After 90 seconds from closure, the app attempts mint-assisted finalization. After three minutes, it exposes a public action when the signature is available. Foreground polling is every 30 seconds. The action prompts wallet connection if needed and disappears after completion. Signature or preparation failures must allow an ordinary mint to proceed. These thresholds are app behavior, not contract permission limits.
+</Accordion>
+<Accordion title="How much gas does finalization cost?">
+The caller pays variable network gas. Mint-assisted finalization can add gas to a mint. Supplied observations estimate 1.3–1.6 million gas per finalization, but actual ETH cost depends on the transaction and gas price. Check the wallet estimate; no fixed multiplier or completion-time guarantee applies.
 </Accordion>
 <Accordion title="How are allocations divided?">
-For each cycle, the primary selected mint record’s recipient receives 50% of the allocation pool, six records’ recipients receive 5% each, and ten records’ recipients receive 2% each. Integer-rounding residue goes to the primary recipient. Selection covers 17 distinct mint records; a wallet with multiple recorded mints may receive more than one allocation.
+The first selected record receives 50% of the pool plus rounding residue. The next six receive 5% each, and the next ten receive 2% each. The reported settings select 17 distinct records, which need not belong to 17 distinct wallets. Buying a collectible does not guarantee an allocation.
 </Accordion>
-<Accordion title="How large is a full cycle pool?">
-At nominal product prices, including funding for the five free positions: Buddy $1,425; Samurai $6,305; Noble $12,250. These are model calculations, not fixed USD balances or individual allocation guarantees. Actual contract accounting uses ETH.
+<Accordion title="What happens if an ETH transfer fails?">
+A failed direct allocation or refund transfer becomes a deferred amount in `pendingWithdrawals`. The entitled wallet uses `claim()` later. A successful mint receipt does not itself prove that a closed cycle was finalized or a recipient paid.
 </Accordion>
-<Accordion title="Do I need to claim an allocation?">
-Processor attempts direct ETH transfer after selection processing. If a transfer fails, the amount becomes a deferred balance in `pendingWithdrawals`, available to collect through `claim()`. A successful last mint alone does not mean the selection or payment has completed.
+<Accordion title="Can a pending cycle be refunded?">
+Anyone may call `refundRound` once the cycle is closed, not finalized, and at least 604,800 seconds (seven days) past closure. It needs an explicit transaction; there is no dedicated app button in the supplied integration. The delay is fixed at deployment. A refunded cycle cannot be finalized, and a finalized cycle cannot be refunded.
 </Accordion>
-<Accordion title="Is there a confirmed 365-day liquidation or public retry function?">
-The old whitepaper described those features. The new contract specification does not establish their final implementation or ABI. Do not rely on those recovery paths without checking the deployed contract.
+<Accordion title="What amount is returned by a cycle refund?">
+Each recorded purchaser receives that position's pool contribution. Admin fees and gas are excluded. A free position's contribution was funded by the system and is returned to its recorded purchaser too. Rejected transfers remain claimable. If finalization and refund compete after the deadline, the first valid terminal transaction confirmed on-chain determines the state.
 </Accordion>
-</Accordions>
-
-## Referral plans
-
-<Accordions>
-<Accordion title="How do the three referral plans work?">
-Choose a nominal $2, $5, or $10 plan and register once per wallet. The direct referrer’s own active plan sets their share of your payment: 50%, 60%, or 82% respectively. Your selected plan sets the payment amount. Without a referrer, the admin receives 100%.
+<Accordion title="What happens if the keeper stops?">
+Another caller can finalize with the same public signature and its own gas. FOSNFT reserve shortages are different: they block free-position minting and require funding FOSNFT. Keeper gas pays transaction submission; it does not pay allocation pools. Beacon or network unavailability can still delay completion.
+</Accordion>
+<Accordion title="How do referral plans work?">
+Register once with a nominal $2/$5/$10 plan. The direct referrer's own active plan sets 50%/60%/82% of your initial or upgrade payment. Your plan determines the amount. Without a referrer, the admin receives the full payment. Actual prices use configured ETH.
 </Accordion>
 <Accordion title="Can I upgrade or change my referrer?">
-Upgrades 2→5, 2→10, and 5→10 pay only the difference between current configured ETH prices. Your original direct referrer remains fixed. Downgrades and registering the same wallet again are not permitted.
+Upgrade 2→5, 2→10, or 5→10 by paying the current configured price difference. Your original direct referrer remains fixed. No downgrades or repeat registration are permitted. A referrer's upgrade affects subsequent payments, without recalculating earlier payments.
 </Accordion>
-<Accordion title="Does an upgrade change previous payments?">
-No. A referrer’s upgrade changes their rate for subsequent direct-referral registration and upgrade payments. Previously processed payments are not recalculated.
+<Accordion title="Are referrals multi-level or tied to NFT purchases?">
+Referral is independent of collectible minting. If A refers B and B refers C, only B's own registration or upgrades can compensate A. C's payments can compensate B, with no share to A. Referral plans do not change collectible weights or guarantee commissions.
 </Accordion>
-<Accordion title="Is referral compensation multi-level?">
-No. If A refers B and B refers C, B’s registration/upgrades can pay A, while C’s payments can pay B. A receives no share of C’s payments. Price plans do not add downstream compensation levels.
+<Accordion title="How are deferred referral payments claimed?">
+Direct ETH transfer is attempted. If it fails, the referrer collects the recorded deferred balance with `claim()`. The admin uses a separate permissioned `withdraw()` operation.
 </Accordion>
-<Accordion title="How do I claim referral payments?">
-Direct ETH payment is attempted. If it fails, the deferred amount is stored in `pendingWithdrawals` and the referrer calls `claim()`. The separate `withdraw()` operation is for the admin’s available funds.
+<Accordion title="How do authenticity certificates work?">
+Verify issues a separate ERC-721 certificate when connected and authorized. `getStatus` is 0 for absent, 1 for active, and 2 for revoked. `isOfficial` only checks existence and may remain true after revocation. Initial referral registration can issue origin 5, origin ID 0, and empty URI; new issuance on upgrade is not specified.
 </Accordion>
-<Accordion title="Do I need an NFT to register for referrals?">
-No. Referral is independent of NFT minting and selection processes. Commission requires real direct-referral payments and does not guarantee income.
+<Accordion title="Can settings change, and is there an independent audit?">
+Cycle rules are stored per cycle; supported changes generally apply to future cycles, with permitted empty-cycle updates. ProcessorV2's beacon public key and seven-day refund delay are fixed at deployment. Referral and Verify owners have documented configuration powers. This repository contains no independent audit report or verified Solidity/ABI bundle.
 </Accordion>
-</Accordions>
-
-## Authenticity, configuration, and roadmap
-
-<Accordions>
-<Accordion title="How do I check an authenticity certificate?">
-Verify issues a separate ERC-721 certificate. Use `getStatus`: 0 means not registered, 1 active, and 2 revoked. `isOfficial` only checks that a record exists, so it can be true for a revoked certificate. Revocation preserves the token and history.
-</Accordion>
-<Accordion title="Do NFT mints and referral upgrades always issue certificates?">
-FOSNFT mints can issue origin type 2 certificates when Verify is connected and approved. Initial Referral registration can issue origin type 5, origin ID 0, with empty URI. The specification does not define a new certificate on upgrade. These integrations are optional.
-</Accordion>
-<Accordion title="Can all project settings be changed?">
-Supported owner controls include referral prices/rates and Verify issuer/status configuration. Cycle rules are stored for each cycle; changes normally apply to future cycles, with supported empty-cycle updates. The documentation does not claim every parameter is globally immutable.
-</Accordion>
-<Accordion title="Is the code independently audited and deployed?">
-This repository contains documentation, not the final Solidity source or independent audit reports. The supplied specification describes behavior and reported deployment information. Verify the final code, full addresses, roles, bridge lane, and audit evidence before use.
-</Accordion>
-<Accordion title="What are the leaderboard and campaign rules?">
-Retained scoring is direct referral +1, Buddy +2, Samurai +4, Noble +6. The separate growth campaign targets 5,000 users and a 30-day window; deployment, funding, tie-breaks, and snapshots require confirmation. Referral upgrades are not described as new registrations or new referral points.
-</Accordion>
-<Accordion title="What if a transaction fails?">
-Check the receipt on the correct chain. A reverted transaction does not complete the action, but spent network gas is not refunded. Refresh prices and the next collectible position before retrying. Cross-chain delivery failures are distinct from failed mint transactions.
-</Accordion>
-<Accordion title="Is the AI assistant active?">
-The documentation site has a Gemini 2.5 Flash integration and current FOS knowledge. Real answers require `GEMINI_API_KEY` in the deployment environment and API network access. The assistant is informational and cannot verify or execute transactions.
+<Accordion title="Which AI provider does this site use?">
+The documentation assistant uses Google Gemini, model `gemini-2.5-flash`, with current generated FOS documentation and bounded conversation context. It requires a server-side `GEMINI_API_KEY` and provider access. It cannot inspect live contract state or perform transactions.
 </Accordion>
 </Accordions>
 
-See [protocol rules](/docs/protocol), [technical reference](/docs/technical), [roadmap](/docs/roadmap), and [terms](/docs/terms).
+See [mechanics](/docs/protocol/mechanics), [technical details](/docs/technical), and [operations](/docs/technical/operations).

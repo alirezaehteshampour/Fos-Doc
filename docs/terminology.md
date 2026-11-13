@@ -1,13 +1,9 @@
-# FOS product terminology
+# Internal editorial guidance
 
-The product-language convention comes from the repository state before the Robinhood update: commit `fffadfefd38eea1bb3b39cfaeabd77f89c7f9bf5`, particularly `content/docs/protocol/legal.mdx` and `src/app/api/chat/route.ts`.
+This repository-only note is not a public documentation page or a licensing determination. Use Fos Digital Collectible, promotional distribution, recipient, allocation, loyalty reward, cycle, and referral commission in ordinary product prose. Preserve the actual monetary flows, weighted selection, eligibility, and uncertainty. Avoid income promises and unsupported legal or security assertions.
 
-Use **Fos Digital Collectible**, **promotional distribution**, **recipient**, **allocation**, **loyalty reward**, and **cycle** when describing FOS. Describe mint-record eligibility, selection weights, probabilistic outcomes, fee accounting, and asynchronous settlement accurately using that vocabulary.
+Keep exact deployed identifiers when needed for integration, including `ORIGIN_LOTTERY`, `totalEarned`, and `selectWinners`. Do not change identifiers merely to change the wording. Parameter and return types require verified ABI/code. Prefer a descriptive collectionType label in conceptual explanations.
 
-Avoid introducing lottery/gambling/iGaming terminology, tickets, winners, prizes, jackpots, or payouts as FOS product labels. Existing legal-policy exclusions and historical research comparisons may quote such terms in their original context. Historical documents and the supplied contract notes are source evidence and are not silently rewritten.
+Canonical English MDX feeds current PDF, repository LaTeX, consolidated references, search, and AI knowledge. Internal vocabulary discussions belong outside these public pages. Publish no previous-edition narrative, old download, source download, or archive in the whitepaper view. Keep previous editions in Git history only.
 
-Preserve actual contract names and identifiers such as `lotteryType`, `ORIGIN_LOTTERY`, and `prizeShare` when needed for integration. These are technical identifiers from the supplied specification; they are not product naming or a legal classification. Public explanatory calls may label the type argument `collectionType`, which does not change the function selector.
-
-This convention does not change the monetary parameters or contract mechanics and is not a legal determination or a licensing exemption. Use qualified advice for jurisdiction-specific legal questions.
-
-Run `npm run docs:check` after edits. It checks current prose for newly introduced restricted vocabulary, verifies current artifacts, and preserves the original archived PDF. Regenerate the AI reference and the whitepaper with `npm run whitepaper:build`.
+Run `npm run whitepaper:build`, `npm run docs:check`, `node scripts/check-chat.mjs`, `npm run lint`, and `npm run build` after relevant changes. Verify the documentation deployment at its configured mount. The chat check mocks its provider and cannot establish a live Gemini response.

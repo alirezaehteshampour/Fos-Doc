@@ -1,82 +1,97 @@
 ---
 title: Collection & Mechanics
-description: Cycle funding, weighted collectibles, gas-only positions, and selection lifecycle
+description: drand commitments, weighted selection, free positions, allocations, and recovery
 ---
 
 # Collection & Protocol Mechanics
 
-## Minting
+## Minting and configuration
 
-Call `buyAndMint(collectionType, tokenURI)` on FOSNFT on Robinhood Chain. The documented type IDs are 3 (Buddy), 13 (Samurai), and 25 (Noble). A successful transaction mints a Fos Digital Collectible, registers its mint record with Processor, and sends the cycle's configured allocation-pool contribution to Processor. Only FOSNFT may register those records there. If Verify is connected and FOSNFT is approved, a separate authenticity certificate is also issued.
+Call `buyAndMint(collectionType, tokenURI)` on FOSNFT on Robinhood Chain using the verified ABI. Only FOSNFT may register the resulting mint record and matching pool contribution in ProcessorV2. Verify can issue a separate authenticity certificate when connected and authorized.
 
-Throughout this reference, numbered collectibles refer to the mint records used for protocol-defined promotional distributions. Each collectible has one mint record; selection uniqueness applies to that record, while a wallet can have several recorded mints. Product wording does not change the selection mechanism or the number of allocations.
+The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
 
 ## Prices and accounting
 
-| Collection | Type ID | Nominal price | Admin fee | Admin per paid mint | Pool contribution per collectible | Full 500-collectible pool |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Buddy | 3 | $3 | 5% | $0.15 | $2.85 | $1,425 |
-| Samurai | 13 | $13 | 3% | $0.39 | $12.61 | $6,305 |
-| Noble | 25 | $25 | 2% | $0.50 | $24.50 | $12,250 |
+| Collection | Type ID | Nominal label | Admin fee | Admin per paid mint | Pool contribution per position |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Buddy | 3 | $3 | 5% | $0.15 | $2.85 |
+| Samurai | 13 | $13 | 3% | $0.39 | $12.61 |
+| Noble | 25 | $25 | 2% | $0.50 | $24.50 |
 
-Dollar amounts describe the product model, not a dollar-denominated contract balance or guaranteed allocation. Payments and allocations use native ETH. Read the configured on-chain price before sending a transaction; the production USD-to-ETH conversion policy is not supplied in the contract specification.
-
-For each paid collectible:
+Dollar labels are product examples. Contract payments, contributions, allocations, and refunds use native ETH at the configured prices, with integer rounding. Read the selected cycle's settings before signing.
 
 ```text
 adminCut = price * adminBps / 10000
 prizeShare = price - adminCut
 ```
 
-The admin share remains in FOSNFT. There is no additional admin deduction from recipients' allocations. The amount sent to Processor must equal the contribution stored for that cycle.
+Admin fees remain in FOSNFT. The configured pool contribution goes to ProcessorV2. No further admin fee is deducted from recipient allocations.
 
-## Five gas-only positions
+## Free positions in every cycle
 
-Positions **10, 100, 200, 300, and 400** are free in every cycle of every collection. The buyer pays network gas but sends zero purchase value. FOSNFT supplies the full pool contribution for each free collectible. Admin withdrawals must preserve the reserve for remaining free positions.
+Positions **5 and 10** in the reported configuration are free to the purchaser in **every cycle of Buddy, Samurai, and Noble**. The purchaser sends zero purchase value and pays network gas. FOSNFT supplies the full configured pool contribution from its own balance. Position 5 also has double selection weight; position 10 has ordinary weight.
 
-For a full cycle there are 495 paid positions and 5 funded free positions. In nominal dollars:
+If FOSNFT cannot fund the next free position, that mint fails. Paying the ordinary purchase price does not bypass a free position. That collection cycle cannot advance past the position until FOSNFT receives enough ETH. The first four paid mints do not generate enough admin fees to fund position 5, so a new cycle needs a carried reserve.
 
-| Collection | Buyer purchase inflow | Gross admin share from 495 paid positions | Free-position funding | Remaining admin amount | Cycle pool |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| Buddy | $1,485 | $74.25 | $14.25 | $60.00 | $1,425 |
-| Samurai | $6,435 | $193.05 | $63.05 | $130.00 | $6,305 |
-| Noble | $12,375 | $247.50 | $122.50 | $125.00 | $12,250 |
+The contract's withdrawable amount protects remaining free positions in currently active cycles, not all future cycles. Operations must also leave a reserve for several upcoming cycles across all three collections. Funding FOSNFT resolves a free-position shortage; funding the keeper wallet serves a separate purpose.
 
-These calculations exclude gas, oracle/bridge costs, and any other operating costs. The pool plus remaining admin amount equals the 495 buyers' total purchase payments.
+## Beacon commitment and cycle lifecycle
 
-## Weights and uniqueness
+FOS uses **drand evmnet**, a public threshold-BLS randomness beacon operated by the League of Entropy. The reported beacon interval is **3 seconds**. ProcessorV2 stores the beacon public key at deployment; it cannot be changed.
 
-Collectibles 1–100 have two entries each in the selection pool; 101–500 have one. Positions 10 and 100 are both free and double-weighted. The initial full-cycle selection pool contains 600 entries.
+1. Each successful mint adds the next numbered position to the active cycle for its collection.
+2. The final position closes that cycle in the same transaction. ProcessorV2 commits to the current drand beacon round plus **20**, approximately **60 seconds** ahead at a three-second interval. That future signature is not available when the commitment is made.
+3. The next collection cycle opens **immediately**, while the closed cycle awaits finalization.
+4. After the committed beacon is published and its scheduled time has arrived, anyone can submit its signature through `finalizeDraw`.
+5. ProcessorV2 checks the signature on-chain against its fixed deployment public key, the exact committed beacon round, the scheduled time, and the cycle's terminal status. Invalid, early, repeated, or refunded-cycle finalization is rejected.
+6. Successful finalization selects the eligible mint records and attempts their ETH allocations in that transaction. Rejected transfers become deferred claims.
 
-After a collectible's mint record is selected, all of its weighted entries are removed. That record cannot be selected again in the cycle. A wallet with multiple recorded mints may receive more than one allocation through distinct records. Double weight is a relative selection weight, not a guarantee of an allocation or a claim that every final inclusion probability is exactly doubled.
+## Selection weights and reproducibility
 
-## Green Eye and asynchronous selection
+```text
+randomness = keccak256(drand signature)
+seed       = keccak256(randomness, collectionType, roundId)
+pick i     = keccak256(seed, i) mod remainingPoolSize
+```
 
-The 500th collectible closes the cycle and is known as the Green Eye.
+These formulas describe the selection sequence, not a complete ABI or byte-encoding specification. Exact encodings, integer types, pool ordering, and removal order must match verified ProcessorV2 code when independently reproducing a result. Use the contract's public `selectWinners` function with its verified ABI where appropriate. The FOS hash of the signature must not be replaced by an API field without checking the contract's exact hash rule.
 
-1. FOSNFT registers collectible 500 with Processor on Robinhood Chain. That cycle closes to further collectibles.
-2. A cycle-specific randomness request is sent through Chainlink CCIP to the Base-side integration.
-3. Chainlink VRF on Base produces verifiable randomness.
-4. CCIP returns the result to the Robinhood-side integration.
-5. Processor uses the returned randomness and collectible weights to select 17 distinct collectibles and process allocations.
-6. After the selection completes, the next cycle of that collection starts automatically.
+The first five positions each contribute two selection entries; the remaining positions contribute one. A 20-position reference cycle therefore begins with **25 weighted entries**. After a record is selected, all its entries are removed. Each mint record can be selected at most once per cycle. One wallet can receive multiple allocations through different records. Double weight describes relative selection weight, not a guaranteed allocation or an exact doubling of final inclusion probability.
 
-The last mint starts this asynchronous sequence. Selection, transfers, and the next cycle do **not** all finish in the last buyer's transaction. Bridge contract names, callbacks, fee funding, supported CCIP lane, and deployed bridge addresses must be checked against the final implementation; this repository contains documentation, not those Solidity contracts.
+## Allocations and claims
 
-Do not assume a fixed 18× gas charge or an automatic fee reimbursement. Each transaction has its own gas cost, and oracle/CCIP fees depend on the final integration.
-
-## Distribution and claims
-
-| Group | Selected collectibles | Share of pool | Per-collectible share |
+| Selection order | Records | Group share | Share per record |
 | :--- | ---: | ---: | ---: |
-| Primary | 1 | 50% | 50% plus integer-rounding residue |
-| Secondary | 6 | 30% | 5% |
-| Tertiary | 10 | 20% | 2% |
+| First | 1 | 50% | 50% plus integer-rounding residue |
+| Next six | 6 | 30% | 5% |
+| Next ten | 10 | 20% | 2% |
 
-Processor attempts direct payment. A rejected payment is recorded in `pendingWithdrawals` for a later `claim()` rather than described as reverting every recipient's payment.
+These are the reported group settings. Payments are attempted directly. Failed transfers are recorded in `pendingWithdrawals` and can be collected through `claim()`. A failed direct transfer does not erase the liability.
 
-## Cycle settings
+## Who completes a closed cycle?
 
-Capacity, contribution per collectible, group counts/splits, and the number of double-weighted positions are recorded at cycle start. Changes apply to subsequent cycles; an empty active cycle may be updated where the contract permits. The target capacity is 500; old 20-collectible settings were tests.
+| Route | Availability and behavior |
+| :--- | :--- |
+| FOS keeper | Polls every 4 seconds, fetches the committed evmnet signature, and submits it when eligible; normal completion is approximately one minute after closure, not a deadline guarantee |
+| Mint-assisted finalization | After 90 seconds from closure, the app attempts to include eligible finalization with a user's mint; that user pays the additional gas |
+| Public app action | After 3 minutes from closure, the app exposes a finalization action when the exact signature is available; a connected user pays gas |
+| Explorer or independent client | Anyone can call `finalizeDraw` with the correct signature using the verified ABI, as soon as the contract's beacon/time checks permit |
 
-The new specification does not establish the previously described 365-day `liquidatePool()` mechanism. Do not rely on that recovery path unless it is confirmed in the final deployed contract.
+The 90-second and three-minute thresholds are application behavior, not permission restrictions on the public contract function. They are measured from cycle closure. The app polls every 30 seconds while in the foreground, so the action can appear about 30 seconds after its threshold. An unconnected user is prompted to connect a wallet. If another caller completes the cycle first, refresh the state and hide the action; a stale transaction may revert and still consume gas.
+
+For mint-assisted completion, signature-fetch or preparation errors fall back to an ordinary mint. The application must handle finalization races and failures without making an eligible ordinary mint depend on successful finalization. This behavior belongs to the main application; this documentation website does not implement wallet transactions.
+
+The caller cannot choose a different valid signature for the committed beacon. With the same stored cycle and signature, selection is deterministic regardless of caller or submission time. Delayed finalization does not create a new selection outcome. This does not remove beacon-availability, network, or contract risks.
+
+## Seven-day pool-contribution recovery
+
+`refundRound` is public and requires all three conditions: the cycle is closed, it has not been finalized, and at least **604,800 seconds (7 days)** have elapsed since closure. The delay is fixed at deployment. A separate transaction is required; there is no automatic execution and no dedicated app button in the supplied integration. The caller pays gas and can use the explorer or an independent client.
+
+The transaction returns **each position's pool contribution** to that position's recorded purchaser. It does not return the purchase's admin fee or network gas. A free position's system-funded contribution is returned to that free position's purchaser too. Rejected transfers become claimable deferred balances through `claim()`.
+
+A refunded cycle is terminal and cannot be finalized. A finalized cycle cannot be refunded. If both transactions compete after the deadline, the first valid terminal transition confirmed on-chain determines the state; the later incompatible transaction is rejected. No administrator can manually choose recipients or take the cycle pool through this recovery route.
+
+The recovery conditions concern elapsed time and cycle state; they do not require anyone to prove a permanent drand outage. Temporary beacon or connectivity problems may also leave a cycle pending. Public finalization can proceed while its contract checks remain satisfied and the cycle has not been refunded.
+
+See [contract processing](/docs/technical/allocation-contract), [application behavior](/docs/technical/application), [funding operations](/docs/technical/operations), and [economics](/docs/market-insights/economics).

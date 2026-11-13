@@ -1,36 +1,41 @@
 ---
 title: Security & Validation
-description: Cross-chain trust, reserves, permissions, and deployment validation
+description: Beacon authenticity, future commitments, state transitions, liabilities, and roles
 ---
 
 # Security & Validation
 
-The supplied contract summary describes intended behavior. This repository does not include Solidity sources, final ABIs, independent audit reports, or evidence of a deployed VRF/CCIP lane. An audit, timelock, multisig, or public retry function must not be claimed as completed solely because it appeared in an older draft.
+This reference describes the supplied ProcessorV2 implementation summary and other project specifications. The repository does not include verified Solidity source, a deployment ABI bundle, or independent audit reports. Validate the deployed implementation and constructor values separately.
 
-## Authority and funds
+## Beacon and selection checks
 
-Referral owner can change prices, percentages, admin wallet, and Verify connection. Verify owner controls authorized minters, origin types, URI configuration, and revocation. Cycle settings are stored per cycle; updates generally apply to future cycles, with permitted empty-cycle updates. Publish real deployment roles and settings after verification.
+- Verify the immutable evmnet public key, network identity, three-second period, beacon schedule, and 20-round future commitment.
+- Bind verification to the exact beacon committed at cycle closure; reject invalid signatures and submission before its scheduled time.
+- Match the contract's exact hash encodings, collection/cycle identifiers, pool order, and entry-removal rules when reproducing selection.
+- Remove every weighted copy of a selected mint record; allow separate records with the same recipient wallet.
+- Verify 1/6/10 group counts, 50/30/20 shares, integer-rounding residue, and stored settings for the actual cycle.
+- Confirm that a caller cannot supply an arbitrary seed or manually select recipients. Unique threshold signatures rely on the beacon's cryptographic and threshold-security assumptions.
 
-The interface does not hold private keys, but contracts hold pool funds, free-position reserves, and deferred payment liabilities. Native ETH is volatile; automation does not remove smart-contract, network, or regulatory risks.
+## State transitions and recovery
 
-## Required contract checks
+The final mint closes the cycle, stores the future beacon commitment, and opens the next cycle immediately. A closed cycle can remain pending while later cycles accept mints. Verify independent pool accounting and commitment storage for every pending cycle.
 
-- Registration: once per wallet, registered non-self referrer, zero-address path, exact payment, fixed `referredBy`.
-- Plans: strict price ordering, higher-plan upgrades only, current difference payment, referrer's current basis-point rate, no retroactive payment changes.
-- Funds: admin withdrawable balance excludes pending claims and FOSNFT's remaining free-collectible reserve.
-- Mint: only FOSNFT registers in Processor; exact contribution matching; independent collection cycles; free positions send zero purchase value.
-- Selection: double-weighted entries are removed together after selection; 17 distinct collectibles; repeated wallet recipients allowed; rounding residue assigned to primary.
-- Claims: failed pushes create correct liabilities; successful claims cannot repeat; transfers and claims resist reentrancy.
-- Verify: only approved issuers; origin linking; initial recipient versus current owner; revoked records remain official but inactive.
+Finalization must be exactly once. A refund requires closure, no finalization, and at least 604,800 seconds since closure. The deployment-fixed delay cannot be changed. Finalized and refunded states are mutually exclusive; test competing callers, finalization/refund races, repeated requests, early calls, and unsupported cycle IDs. Recovery returns contributions, including system-funded free contributions, to recorded purchasers; it excludes admin fees and gas.
 
-## Cross-chain checks
+## Funds, permissions, and claims
 
-Verify the actual CCIP-supported lane and configured routers/senders, Base VRF environment and authorization, cycle/request correlation, replay/stale response rejection, and exactly-once finalization. Test delayed messages, failed request delivery, failed return delivery, unavailable fee balances, and rejected recipient transfers.
+- Only authorized FOSNFT registrations may create cycle records with matching contributions.
+- Free positions require zero purchase value and enough FOSNFT funding. Paid value cannot skip them.
+- Current-cycle reserve protection does not budget future cycles; retain additional operating reserves.
+- Pool funds and pending user liabilities cannot be treated as available admin or campaign funds.
+- Rejected direct allocations or refunds must create correct deferred balances, and claims must resist reentrancy and double collection.
+- Referral registration is once per wallet, with fixed non-self direct attribution, exact pricing, higher-plan-only upgrades, and the referrer's current rate.
+- Verify issuance requires approval, and revoked certificates preserve existence and ownership while reporting inactive status.
 
-Keep a pending cycle visible when randomness is unavailable. Do not substitute block timestamps, `prevrandao`, or an operator-selected result for the specified VRF design. A supported retry/recovery path and the fee-funding policy must come from the final implementation; the specification does not supply their callable ABI.
+## Delivery and application behavior
 
-## Operational readiness
+A compromised public API must not make an invalid beacon signature acceptable. Beacon outages, RPC failures, or insufficient sender gas can delay finalization. Check the app's 90-second mint-assisted path, three-minute public action, foreground polling, and ordinary-mint fallback. Verify that a stale finalization does not block ordinary minting.
 
-Use verified full addresses and ABIs per environment, verify deployed bytecode and role owners, check RPC chain ID, and monitor both chains. Multisig/timelock protection, unit/invariant/fuzz tests, independent audit, and privacy/access controls are recommended checks, not verified features of this documentation repository.
+Keep unavailable signatures and pending cycles visible. Do not substitute a server-selected result. Monitor FOSNFT reserves separately from keeper gas. Independent callers can finalize eligible cycles, but someone still has to send and pay for a transaction. Network fees, completion time, and service uptime are variable.
 
-No implemented 365-day liquidation guarantee, fixed 18× gas multiplier, or no-risk claim is supported by the new contract summary.
+Use audited source, verified roles, appropriate key protection, and meaningful contract tests before relying on deployment claims. These are validation requirements, not certifications provided by the documentation site.

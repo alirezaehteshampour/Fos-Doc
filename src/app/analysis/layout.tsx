@@ -42,7 +42,7 @@ export default function AnalysisLayout({
             <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
                 <header className="mb-12 text-center">
                     <h1 className="text-3xl font-bold text-foreground tracking-tight mb-2">FOS Market Intelligence</h1>
-                    <p className="text-muted-foreground">Source-checked ecosystem research and collection economics · October 2026</p>
+                    <p className="text-muted-foreground">Source-checked ecosystem research and collection economics · November 13, 2026</p>
                 </header>
 
                 <AnalysisNav />

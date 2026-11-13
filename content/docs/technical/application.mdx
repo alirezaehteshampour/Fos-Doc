@@ -1,39 +1,42 @@
 ---
 title: Main Application Integration
-description: Robinhood wallet setup and cycle, referral, and certificate UI requirements
+description: Wallet actions, recurring free positions, public completion, refunds, and visibility
 ---
 
 # Main Application Integration
 
-This Next.js repository is the documentation website. Older PHP paths and wallet functions described in previous drafts are main-application design references; their implementation is not present here. The supplied contract update defines the following integration requirements.
+The wallet transaction application and its keeper are separate from this documentation website. The behavior below follows the supplied implementation summary and must be checked against the deployed app and verified ABI.
 
-## Wallet and network
+## Wallet and minting
 
-Use Robinhood Chain for user transactions. Confirm `eth_chainId` matches the selected environment: mainnet 4663, testnet 46630. A Base wallet balance or Base Sepolia chain ID is not a substitute. Obtain RPC/explorer settings from the [network reference](/docs/protocol/platform), keeping environments separate.
+1. Confirm Robinhood chain ID: mainnet 4663 or testnet 46630. Use the matching verified addresses.
+2. Read the selected collection's active cycle, stored capacity, next position, and exact ETH purchase value.
+3. Display zero purchase value at positions 5 and 10 in the reported configuration, plus gas. If FOSNFT reserves are insufficient, explain that the contract needs funding; paying the ordinary price cannot bypass the position.
+4. Submit the normal FOSNFT mint call using its verified ABI. Refresh state after a receipt and handle next-position races.
+5. At the final position, show that the cycle closed and its future beacon was committed. The next cycle is immediately open; completion of the closed cycle is a separate action.
 
-## Mint interface
+## Mint-assisted finalization
 
-1. Read collection type, cycle state, next collectible position, and exact configured ETH price.
-2. Show nominal dollar labels separately from the required ETH transaction value.
-3. For positions 10, 100, 200, 300, and 400, send zero purchase value and show the wallet's network gas estimate.
-4. Submit `buyAndMint(lotteryType, tokenURI)` using the verified FOSNFT ABI and address.
-5. Wait for a successful receipt, then refresh NFT/collectible data. Handle next-position races by refreshing and asking the user to sign a new transaction.
-6. After collectible 500, display pending randomness/delivery until the cross-chain result and selection finalization are confirmed. Do not show a receipt as completed allocation settlement.
+After 90 seconds from cycle closure, the app attempts to retrieve the eligible committed signature and include finalization with a user's mint. Explain any additional gas before signing. Signature-fetch, preparation, race, or completion failures must fall back safely so a valid ordinary mint can still proceed. Do not present successful finalization as guaranteed by a successful ordinary mint.
 
-## Referral interface
+## Public finalization action
 
-Display current plan prices and commission rates from the contract. Registration selects 2/5/10 and a valid direct referrer or zero address. Upgrade options are only higher plans. Read `getUpgradeCost` immediately before signing. Explain that the referrer's current plan sets the split, and upgrades retain the original `referredBy`.
+After three minutes from closure, show the action only when the exact signature is available. Poll every 30 seconds while the page is in the foreground, and refresh on return. A user without a connected wallet is prompted to connect. After another caller or the current user completes the cycle, refresh allocations and hide the action. Recheck terminal status before submission; stale transactions can revert and spend gas.
 
-Show direct payments separately from `pendingWithdrawals`. Referrers claim deferred ETH with `claim()`; admin `withdraw()` is a different permissioned operation. Refresh balances and plan status after confirmed receipts.
+The contract permits anyone to finalize once the committed signature and time checks are satisfied. The app thresholds control presentation and assistance, not exclusive execution rights. Use the verified ABI for `finalizeDraw`; do not guess parameter types from its name.
 
-## Certificate interface
+## Refund and deferred payments
 
-Use Verify `getStatus` for current validity, `getNftInfo` for origin details, and ERC-721 ownership for the current holder. Do not call a revoked certificate active just because `isOfficial` is true. Show original recipient separately from current owner.
+Show the closed cycle's seven-day eligibility time and terminal state. `refundRound` requires closure, no finalization, and elapsed delay. It has no dedicated button in the supplied app; callers use the explorer or an independent client. Return amounts are per-position pool contributions, including free-position funding, not the full purchase price. Refunded cycles cannot be finalized.
 
-## Leaderboard and campaigns
+Show direct transfer receipts separately from deferred `pendingWithdrawals`. Rejected allocation or refund transfers remain claimable through `claim()`.
 
-The retained scoring design is referral +1, Buddy +2, Samurai +4, Noble +6. Upgrade points, free-mint points, time-period ranking, and campaign snapshots require the final app/indexer policy; the supplied contract summary does not define all of them. `referralCount` and `purchaseCount` are evidence for indexing, not a complete specified leaderboard ABI.
+## Referral and certificates
+
+Read current plan prices and rates. Offer registration once per wallet, valid direct attribution or zero address, and upgrades only to higher plans. Read `getUpgradeCost` before signing. Preserve `referredBy` and show that the referrer's active plan determines the share of each payment. Referral `claim()` differs from admin `withdraw()`.
+
+For Verify use `getStatus` for current validity, `getNftInfo` for origin, and ERC-721 ownership for the current holder. `isOfficial` can remain true after revocation. Initial referral registration may issue a certificate; upgrade issuance is not specified.
 
 ## Operational views
 
-Show collection/cycle identifiers, Robinhood transaction hashes, pending randomness, Base VRF request correlation, CCIP delivery state, selected collectible IDs, attempted payments, and deferred claims. Filter logs by chain and contract version; validate server responses and never ask users for wallet private keys.
+Expose collection/cycle IDs, stored settings, closure time, committed drand round and scheduled time, signature availability, finalization/refund receipts, selected records, direct payments, and deferred claims. Display FOSNFT free-position funding separately from keeper gas. Use the configured indexer rules for leaderboard points and campaign snapshots; referral upgrades do not create another direct registration.

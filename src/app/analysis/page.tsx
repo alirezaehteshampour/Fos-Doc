@@ -34,11 +34,11 @@ export default function AnalysisLandingPage() {
                     <h2 className="text-2xl font-bold mb-4">Executive Summary</h2>
                     <div className="space-y-4 text-slate-300">
                         <p>
-                            Research refreshed October 20, 2026, using pinned Robinhood network registries, Chainlink service documentation, and the ERC-721 standard. The reports separate verified infrastructure facts from product-fit analysis and measured adoption.
+                            Sources reviewed November 13, 2026, using pinned Robinhood network registries, drand cryptographic implementation, and the ERC-721 standard. The reports separate verified infrastructure facts from product-fit analysis and measured adoption.
                         </p>
                         <p>
                             <strong>FOS Protocol</strong> uses
-                            <strong> Robinhood Chain</strong> for user transactions and the specified Base VRF/CCIP flow for randomness. Pool contribution fractions are collection-specific: 95%, 97%, and 98%; they are not individual returns.
+                            <strong> Robinhood Chain</strong> for user transactions and drand evmnet signatures verified by ProcessorV2 for selection. Pool contribution fractions are collection-specific: 95%, 97%, and 98%; they are not individual returns.
                         </p>
                     </div>
                     <div className="mt-6">

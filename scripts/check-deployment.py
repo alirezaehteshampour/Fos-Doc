@@ -32,7 +32,7 @@ def check_page(path):
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
     list(pool.map(check_page,routes))
 
-for name,mime in [('whitepaper.pdf','application/pdf'),('whitepaper.tex',None),('logo.png','image/png'),('favicon.png','image/png')]:
+for name,mime in [('whitepaper.pdf','application/pdf'),('logo.png','image/png'),('favicon.png','image/png')]:
     status,headers,data,url=read('/'+name)
     assert status==200 and data==(ROOT/'public'/name).read_bytes(),name
     if mime:assert mime in headers.get('Content-Type',''),(name,headers)
@@ -40,9 +40,11 @@ for name,mime in [('whitepaper.pdf','application/pdf'),('whitepaper.tex',None),(
 
 _,_,index,_=read('/api/search')
 json.loads(index)
-assert b'Robinhood' in index and b'archive_legacy' not in index and b'Historical documentation' not in index
+for obsolete in [b'VRF', b'CCIP', b'Chainlink', b'500-collectible']:
+    assert obsolete not in index, obsolete
+assert b'drand' in index and b'Robinhood' in index and b'archive_legacy' not in index and b'Historical documentation' not in index
 
-for path in ['/archive/whitepaper-2025.pdf','/docs/archive_legacy/whitepaper','/docs/archive_legacy/technical/index']:
+for path in ['/whitepaper.tex','/archive/whitepaper-2025.pdf','/docs/archive_legacy/whitepaper','/docs/archive_legacy/technical/index']:
     try:read(path)
     except urllib.error.HTTPError as error:assert error.code==404,(path,error.code)
     else:raise AssertionError('Historical content is still served: '+path)
@@ -51,4 +53,4 @@ for path in ['/analysis/market-2025','/docs/market-insights/market-2025']:
     status,_,_,url=read(path)
     assert status==200 and url.endswith('/market'),(path,url)
 
-print(f'PASS: {len(routes)} current pages; exact PDF/LaTeX/image assets; PDF MIME/disposition; current-only search; removed-history 404s; research redirects.')
+print(f'PASS: {len(routes)} current pages; exact PDF/image assets; PDF MIME/disposition; current-only search; removed-source/history 404s; research redirects.')

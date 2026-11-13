@@ -1,24 +1,26 @@
 ---
 title: About FOS
-description: Collectibles, direct referrals, and verifiable distribution architecture
+description: Collectibles, direct referrals, and verifiable promotional distributions
 ---
 
 # About FOS
 
-FOS combines digital collectibles, independently managed single-level referrals, and an authenticity-certificate registry. Its user-facing contract architecture is on **Robinhood Chain**. The specified selection architecture uses **Chainlink VRF on Base** and **CCIP** to transport requests and results.
+FOS combines Fos Digital Collectibles, single-level referral plans, and a separate authenticity-certificate registry on **Robinhood Chain**. Its ProcessorV2 uses public **drand evmnet** signatures verified on-chain for promotional distributions.
 
-## What the project provides
+## Product features
 
-- Buddy, Samurai, and Noble collections with separate 500-collectible cycles.
-- Five gas-only positions per cycle, funded from reserved FOSNFT balances.
-- Double selection weight for positions 1–100 and 17 distinct collectibles.
-- Independent $2/$5/$10 referral plans, with commission based on the direct referrer's active plan.
-- Separate Verify ERC-721 certificates with explicit active/revoked status.
+- Independent Buddy, Samurai, and Noble collection cycles.
+- Zero-purchase-value positions 5 and 10 in every reported reference cycle, funded by FOSNFT; users pay gas.
+- Double weight for the first five positions and selection without replacement at mint-record level.
+- Permissionless finalization after the committed future beacon becomes eligible.
+- Seven-day pool-contribution recovery for closed, unfinalized cycles.
+- Independent $2/$5/$10 referral plans, with percentages set by the direct referrer's active plan.
+- Optional Verify ERC-721 certificates with active/revoked status.
+
+The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
 
 ## Transparency and authority
 
-Users sign transactions through their wallets. The interface does not require private keys; funds entering a contract are governed by its accounting and permissions. The owner can configure referral prices and percentages, and Verify can authorize minters and revoke certificates. Global claims that no parameters can ever change do not describe the supplied specification.
+Users sign wallet transactions. Contracts hold funds under their accounting and permissions. Referral prices and rates are configurable, and Verify owner permissions include issuer management and revocation. ProcessorV2's beacon public key and refund delay are fixed at deployment. Stored cycle settings define each cycle's rules.
 
-Completed transactions, active configuration, and deployment verification should be distinguished from future plans. Cross-chain selection processes need delivery and callback processing after the last mint; automation is not a promise of immediate completion or risk-free use.
-
-See [protocol rules](/docs/protocol), [technical reference](/docs/technical), and [roadmap](/docs/roadmap).
+Buying a collectible does not guarantee an allocation. Public verification improves inspectability but does not remove beacon availability, software, transaction, or key-management risks. See [mechanics](/docs/protocol/mechanics) and [security](/docs/technical/security).

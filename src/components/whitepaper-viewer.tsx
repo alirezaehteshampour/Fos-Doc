@@ -7,7 +7,6 @@ export function WhitepaperViewer() {
             <p className="flex flex-wrap gap-4">
                 <a href={pdfUrl} target="_blank" rel="noreferrer">Open whitepaper PDF</a>
                 <a href={pdfUrl} download="FOS-Whitepaper.pdf">Download PDF</a>
-                <a href={withBasePath('/whitepaper.tex')} download="FOS-Whitepaper.tex">Download LaTeX source</a>
             </p>
             <iframe
                 src={pdfUrl}

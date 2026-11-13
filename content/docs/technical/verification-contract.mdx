@@ -26,7 +26,7 @@ Owner may define or enable/disable origin types using `setOriginType`.
 - Owner authorizes a source with `setApprovedMinter`; the source sets its Verify connection with `setVerifyContract` under its own access controls.
 - Ordinary wallets cannot directly mint certificates.
 
-FOSNFT's connected mint path issues origin type 2, `originId = fosTokenId`, and the supplied URI. Referral's connected registration path issues origin type 5, origin ID 0, and empty URI. The specification does not issue a new certificate on referral upgrade. Processor has no direct Verify integration in the supplied design.
+FOSNFT's connected mint path issues origin type 2, `originId = fosTokenId`, and the supplied URI. Referral's connected registration path issues origin type 5, origin ID 0, and empty URI. The specification does not issue a new certificate on referral upgrade. ProcessorV2 has no direct Verify integration in the supplied design.
 
 ## Records
 
@@ -42,7 +42,7 @@ Token IDs begin at 1 and increase. `getNftInfo` exposes the record; `totalMinted
 | `minter` | Initial recipient of the Verify NFT |
 | `createdAt` | Issuance timestamp |
 
-`minter` is historical provenance, not current ownership. Read ERC-721 ownership for the current holder. A certificate and its linked FOSNFT are separate tokens.
+`minter` records the initial recipient and does not identify the current owner. Read ERC-721 ownership for the current holder. A certificate and its linked FOSNFT are separate tokens.
 
 ## Check current status
 

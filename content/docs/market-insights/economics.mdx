@@ -1,6 +1,6 @@
 ---
 title: Collection Economics
-description: Collection-specific fees, funded free positions, and conserved cycle accounting
+description: Per-mint splits, 20-position reference accounting, recurring free positions, and reserves
 ---
 
 import ChartRegistry from '@/components/charts/chart-registry'
@@ -10,17 +10,15 @@ import { UniversalChart } from '@/components/charts/universal-chart'
 
 # Collection Economics
 
-The updated product model uses collection-specific admin fees, not a universal 97% community share or a token-burn budget. Network gas and Base VRF/CCIP costs are separate and are not assumed to be zero.
+## Per-position amounts
 
-## Per-collectible split
+| Collection | Type ID | Nominal label | Admin fee | Admin per paid mint | Pool contribution per position |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Buddy | 3 | $3 | 5% | $0.15 | $2.85 |
+| Samurai | 13 | $13 | 3% | $0.39 | $12.61 |
+| Noble | 25 | $25 | 2% | $0.50 | $24.50 |
 
-| Collection | Type ID | Nominal price | Admin fee | Admin per paid mint | Pool contribution per collectible | Full 500-collectible pool |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Buddy | 3 | $3 | 5% | $0.15 | $2.85 | $1,425 |
-| Samurai | 13 | $13 | 3% | $0.39 | $12.61 | $6,305 |
-| Noble | 25 | $25 | 2% | $0.50 | $24.50 | $12,250 |
-
-Dollar amounts describe the product model, not a dollar-denominated contract balance or guaranteed allocation. Payments and allocations use native ETH. Read the configured on-chain price before sending a transaction; the production USD-to-ETH conversion policy is not supplied in the contract specification.
+Dollar labels are product examples. Contract payments, contributions, allocations, and refunds use native ETH at the configured prices, with integer rounding. Read the selected cycle's settings before signing.
 
 <div className="my-8 p-4 border rounded-xl">
 <UniversalChart type="bar" data={{
@@ -32,30 +30,50 @@ Dollar amounts describe the product model, not a dollar-denominated contract bal
 }} options={{ scales: { y: { beginAtZero: true, max: 100 } } }} />
 </div>
 
-## A funded cycle
+Pool contribution percentages describe payment accounting, not an individual financial return. Network gas, operations, and keeper submission costs are separate.
 
-Five positions are free to the buyer, but all 500 contribute to the pool. FOSNFT funds the five free-position contributions from retained fees/reserves.
+## Reported reference configuration
 
-| Collection | 495 buyer payments | Paid-position admin fees | Five free contributions | Remaining admin funds | Full cycle pool |
+The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
+
+With two free positions, 18 purchasers fund ordinary mint payments. FOSNFT contributes the full pool amount for the two free positions. The following nominal-price example applies the reported 20-position structure to the product labels; it is not a measured test ETH balance or production price quote.
+
+| Collection | 18 paid purchases | Admin fees | Two free contributions | Reserve consumed | 20-position pool |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Buddy | $1,485 | $74.25 | $14.25 | $60 | $1,425 |
-| Samurai | $6,435 | $193.05 | $63.05 | $130 | $6,305 |
-| Noble | $12,375 | $247.50 | $122.50 | $125 | $12,250 |
+| Buddy | $54.00 | $2.70 | $5.70 | $3.00 | $57.00 |
+| Samurai | $234.00 | $7.02 | $25.22 | $18.20 | $252.20 |
+| Noble | $450.00 | $9.00 | $49.00 | $40.00 | $490.00 |
 
-For each collection, **cycle pool + remaining admin funds = buyer purchase payments**. This assumes nominal product prices, matching cycle contribution settings, and sufficient FOSNFT reserves. Actual accounting uses ETH and integer rounding. The remaining admin amount is before operational and oracle/bridge costs; it is not a profit forecast.
+**Buyer purchase inflow + reserve consumed = cycle pool.** Here the admin fees alone cannot pay for the two free contributions. The reserve consumed is the amount by which those contributions exceed retained fees, before operating and gas costs.
+
+For a cycle with capacity `N`, `F` free positions, configured price `P`, and admin fraction `a`, before integer rounding:
+
+```text
+paidInflow       = (N - F) * P
+adminFees        = (N - F) * P * a
+freeFunding      = F * P * (1 - a)
+cyclePool        = N * P * (1 - a)
+netReserveChange = adminFees - freeFunding
+```
+
+A negative reserve change requires carried funding or top-ups. Read each cycle's stored contribution and actual ETH prices rather than inferring them from a dollar label.
+
+## Recurring free positions and liquidity
+
+Positions **5 and 10** in the reported configuration are free to the purchaser in **every cycle of Buddy, Samurai, and Noble**. The purchaser sends zero purchase value and pays network gas. FOSNFT supplies the full configured pool contribution from its own balance. Position 5 also has double selection weight; position 10 has ordinary weight.
+
+If FOSNFT cannot fund the next free position, that mint fails. Paying the ordinary purchase price does not bypass a free position. That collection cycle cannot advance past the position until FOSNFT receives enough ETH. The first four paid mints do not generate enough admin fees to fund position 5, so a new cycle needs a carried reserve.
+
+The contract's withdrawable amount protects remaining free positions in currently active cycles, not all future cycles. Operations must also leave a reserve for several upcoming cycles across all three collections. Funding FOSNFT resolves a free-position shortage; funding the keeper wallet serves a separate purpose.
+
+The reported Buddy test amounts are 0.00000018 ETH in paid-position admin fees and 0.00000038 ETH in free contributions per cycle, consuming 0.00000020 ETH of reserve. These test amounts are separate from the nominal table. Actual reserves, top-ups, and withdrawal capacity require current on-chain readings.
+
+## Refund accounting
+
+After eligible seven-day recovery, each position's recorded purchaser receives its stored pool contribution. This includes system-funded free positions. Admin fees and gas are excluded. Refunds and completed selection allocations are mutually exclusive terminal outcomes. Rejected transfers remain deferred liabilities.
 
 ## Independent referral accounting
 
-| Referrer's active plan | Share of a direct referral's payment | Admin share |
-| :--- | ---: | ---: |
-| $2 plan | 50% | 50% |
-| $5 plan | 60% | 40% |
-| $10 plan | 82% | 18% |
+The direct referrer's active $2/$5/$10 plan determines 50%/60%/82% of a registration or upgrade payment. Upgrade cost is the current configured price difference; the original referrer remains fixed. Without a referrer, the admin receives 100%. These payments do not change collectible weights or fund an individual's cycle position.
 
-The **referrer's own active plan at payment time** determines the split, for both registration and upgrades. The buyer's plan determines the payment amount, not the commission percentage. Without a referrer, 100% goes to the admin. Dollar labels are nominal plan names; exact payment is the configured ETH price.
-
-Referral receipts are separate from mint pools. They do not fund an individual's selection eligibility or alter collectible weights. Any growth-campaign funding must use available admin balances after user liabilities and free-position reserves.
-
-## Comparison limits
-
-The previous economics report mixed illustrative centralized-platform percentages with unsupported FOS-wide return claims. The current tables and chart show the supplied contract arithmetic only. Automated accounting does not eliminate legal requirements, audit costs, chain risks, or delivery delays.
+Campaign funding must use genuinely available admin funds after user liabilities and appropriate current/future reserve budgets. It cannot consume ProcessorV2 pools. See [operations](/docs/technical/operations).

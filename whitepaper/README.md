@@ -1,29 +1,13 @@
 # Whitepaper source and reproduction
 
-All files were prepared in the cloud checkout; no laptop filesystem is required.
+- `whitepaper.tex`: complete editable LaTeX maintained in Git.
+- `whitepaper.md`: generated narrative from current canonical MDX.
+- `../public/whitepaper.pdf`: the only published whitepaper asset.
 
-- `whitepaper.tex`: complete editable LaTeX for the **revised** PDF.
-- `whitepaper.md`: generated narrative incorporating the canonical current MDX references.
-- `../public/whitepaper.pdf`: current published download, compiled from `whitepaper.tex`.
-- `../public/whitepaper.tex`: identical source offered for download.
+The whitepaper page displays and downloads the current PDF. Source files remain in the repository and are not public downloads. Prior editions are recoverable through Git history only.
 
-Only the current paper is published. Prior editions can be recovered from Git history and are not part of public assets, generated documentation, or the current PDF.
+From the root, run `npm run whitepaper:build`. This regenerates the AI reference, consolidated docs, Markdown, and LaTeX, then compiles three XeLaTeX passes using stable metadata for November 13, 2026. Python 3, Pandoc, XeLaTeX, standard TeX packages, and DejaVu fonts are required. Production Node deployments serve the committed PDF without installing TeX.
 
-From the repository root, run:
+For a source-only reproduction, set `SOURCE_DATE_EPOCH=1794528000` and `FORCE_SOURCE_DATE=1`, then run XeLaTeX three times with `-interaction=nonstopmode -halt-on-error -no-shell-escape whitepaper.tex` from this directory. These values must match `scripts/build-whitepaper.sh`.
 
-```bash
-bash scripts/build-whitepaper.sh
-```
-
-Prerequisites: Python 3, Pandoc, XeLaTeX, the standard packages referenced by the standalone source, and DejaVu Serif/Sans Mono fonts. The cloud environment includes these tools. The script regenerates the AI reference and consolidated docs from current MDX before compiling. No API key or external font download is needed.
-
-To compile the revised source alone, without regeneration:
-
-```bash
-cd whitepaper
-xelatex -interaction=nonstopmode -halt-on-error -no-shell-escape whitepaper.tex
-xelatex -interaction=nonstopmode -halt-on-error -no-shell-escape whitepaper.tex
-xelatex -interaction=nonstopmode -halt-on-error -no-shell-escape whitepaper.tex
-```
-
-Keep the attached Persian specification as source evidence. Its reported deployments and proposed VRF/CCIP integration are not independent on-chain verification. Do not convert shortened addresses into operational configuration.
+The supplied implementation summary is in `docs/specifications/processor-v2.md`. Deployed source, ABI, current balances, and performance samples require independent verification. All work is performed in the cloud checkout; no laptop installation is required.

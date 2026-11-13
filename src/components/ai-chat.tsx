@@ -33,21 +33,28 @@ export function AIChat() {
         setIsLoading(true);
 
         try {
+            const history = messages.slice(-10).map(item => ({
+                role: item.role,
+                content: item.content.slice(0, 2000),
+            }));
+            while (history.reduce((total, item) => total + item.content.length, 0) > 12000) {
+                history.shift();
+            }
             const response = await fetch(withBasePath('/api/chat'), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     message: userMessage,
-                    history: messages,
+                    history,
                 }),
             });
 
             const data = await response.json();
 
-            if (data.error) {
+            if (!response.ok || data.error || typeof data.response !== 'string') {
                 setMessages(prev => [...prev, {
                     role: 'assistant',
-                    content: `Error: ${data.error}`
+                    content: `Error: ${typeof data.error === 'string' ? data.error : 'The AI service is unavailable. Please try again.'}`
                 }]);
             } else {
                 setMessages(prev => [...prev, {
@@ -177,6 +184,7 @@ export function AIChat() {
                             <input
                                 type="text"
                                 value={input}
+                                maxLength={2000}
                                 onChange={(e) => setInput(e.target.value)}
                                 placeholder="Ask about FOS..."
                                 className="flex-1 px-4 py-2.5 sm:py-2 rounded-full text-sm text-white placeholder-neutral-500 bg-neutral-800 border-none focus:outline-none focus:ring-2 focus:ring-pink-500/50"

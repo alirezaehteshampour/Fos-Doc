@@ -5,7 +5,7 @@ description: Gas-only NFT minting for whitelisted users
 
 # Free Mint Campaign
 
-> **Campaign design:** The new core contract specification does not confirm a deployed Genesis or growth campaign, current launch status, quotas, early-adopter bonuses, or automated milestone funding. Check the published campaign configuration. The ordinary cycle’s five free positions are described separately in [collection mechanics](/docs/protocol/mechanics).
+> **Campaign design:** The supplied core contract specification does not confirm a deployed Genesis or growth campaign, current launch status, quotas, early-adopter bonuses, or automated milestone funding. Check the published campaign configuration. The ordinary cycle’s configured free positions are described separately in [collection mechanics](/docs/protocol/mechanics).
 
 The Free Mint campaign rewards whitelisted community members with the opportunity to mint FOS Digital Collectibles by paying only network gas fees.
 
@@ -43,14 +43,14 @@ Only verified whitelisted users can participate in the Free Mint phase.
 ## Benefits
 
 ### Same Utility as Paid NFTs
-The campaign must publish which features its Genesis NFTs have; do not assume they enter a Processor cycle. Proposed features include:
-- Any eligibility for a Processor cycle requires explicit campaign rules
+The campaign must publish which features its Genesis NFTs have; do not assume they enter a ProcessorV2 cycle. Proposed features include:
+- Any eligibility for a ProcessorV2 cycle requires explicit campaign rules
 - Full provenance registration
 - Same artwork and metadata
 - On-chain ownership verification
 
 ### Early Adopter Bonus
-An early-adopter allocation was proposed in the older roadmap; counts, tiers, and eligibility require published campaign confirmation.
+An early-adopter allocation is a roadmap proposal; counts, tiers, and eligibility require published campaign confirmation.
 
 ### Permanent Provenance
 Your original minter status is permanently recorded on-chain.
@@ -67,10 +67,10 @@ Your original minter status is permanently recorded on-chain.
 
 ## Technical Details
 
-The Free Mint uses a Merkle Tree allowlist system:
+A Genesis implementation may use a Merkle allowlist, subject to verified campaign configuration:
 - Your wallet address is verified against the whitelist
-- Anti-bot protection with cooldown periods
-- Transaction signing confirms your identity
+- Publish any bot controls and cooldown periods before participation
+- Transaction signing confirms control of the signing wallet
 
 For developer details, see [Free Mint Contract](/docs/technical/free-mint-contract).
 
@@ -79,8 +79,8 @@ For developer details, see [Free Mint Contract](/docs/technical/free-mint-contra
 ## After Free Mint
 
 Once you have your NFT:
-- You're eligible for promotional distributions
-- Earn leaderboard points (+2 to +6 depending on tier)
+- Any promotional distribution eligibility follows the published campaign configuration
+- Any leaderboard points follow the published app scoring policy
 - Join the community as a founding member
 
 ---

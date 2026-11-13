@@ -1,20 +1,22 @@
 ---
 title: Free Mint Architecture
-description: Per-cycle free positions and separate Genesis campaign plans
+description: Recurring funded free positions and separate Genesis campaign configuration
 ---
 
 # Free Mint Architecture
 
-## Specified per-cycle free positions
+## Free positions in each collection cycle
 
-FOSNFT makes positions 10, 100, 200, 300, and 400 free in each Buddy/Samurai/Noble cycle. The user sends zero purchase value and pays network gas. FOSNFT funds each collectible's configured pool contribution from its own balance; admin withdrawals preserve the reserve for remaining free positions. Collectibles 10 and 100 also have double selection weight.
+Positions **5 and 10** in the reported configuration are free to the purchaser in **every cycle of Buddy, Samurai, and Noble**. The purchaser sends zero purchase value and pays network gas. FOSNFT supplies the full configured pool contribution from its own balance. Position 5 also has double selection weight; position 10 has ordinary weight.
 
-These positions use the ordinary `buyAndMint(lotteryType, tokenURI)` path. They are not restricted to a Genesis allowlist in the supplied summary.
+If FOSNFT cannot fund the next free position, that mint fails. Paying the ordinary purchase price does not bypass a free position. That collection cycle cannot advance past the position until FOSNFT receives enough ETH. The first four paid mints do not generate enough admin fees to fund position 5, so a new cycle needs a carried reserve.
+
+The contract's withdrawable amount protects remaining free positions in currently active cycles, not all future cycles. Operations must also leave a reserve for several upcoming cycles across all three collections. Funding FOSNFT resolves a free-position shortage; funding the keeper wallet serves a separate purpose.
+
+These positions use the normal FOSNFT mint entry point with zero purchase value and are not a Genesis allowlist feature. Their records enter the same configured selection process as other cycle records. If an eligible cycle is refunded, each free position's funded pool contribution goes to its recorded purchaser.
 
 ## Separate Genesis campaign
 
-The older roadmap describes a social whitelist and gas-only Genesis mint window, potentially using Merkle proofs and limited per-wallet allocations. The updated four-contract specification does not define that campaign's deployed contract, proof layout, quotas, dates, early-adopter bonus, or inclusion in paid collection cycles.
+The roadmap includes a social allowlist and a gas-only Genesis mint window. Publish its contract, eligibility proof format, quotas, dates, metadata, and any cycle eligibility before use. A Verify free-mint origin category does not itself implement a campaign. Do not infer ordinary cycle participation or a particular allocation from a Genesis asset.
 
-Treat those details as planned campaign configuration until published. A Verify origin category for free mint (type 1) enables certificate classification; it does not by itself implement an allowlist campaign. Do not promise that a Genesis asset automatically includes a Processor collectible or higher-tier allocation.
-
-See [Free Mint Campaign](/docs/campaigns/free-mint) and [FOSNFT & Processor](/docs/technical/allocation-contract).
+See [campaign information](/docs/campaigns/free-mint), [cycle mechanics](/docs/protocol/mechanics), and [operations](/docs/technical/operations).

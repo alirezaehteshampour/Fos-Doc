@@ -1,37 +1,33 @@
 ---
 title: Technical Overview
-description: Robinhood contracts, Base VRF, CCIP, and integration boundaries
+description: Robinhood contracts, drand signature verification, application behavior, and operations
 ---
 
 # Technical Documentation
 
-**Revision:** Robinhood / three-plan referral specification, October 2026.
+## Repository scope
 
-## Repository boundary
-
-This repository is the Next.js/Fumadocs documentation website. It implements documentation pages, a static search index, and a Gemini-powered chat route. It does not contain the project Solidity contracts, PHP main application, a verified ABI bundle, or deployment manifests for the described cross-chain integration.
-
-The contract reference follows the supplied project specification. It distinguishes stated behavior from integration requirements and features carried forward as plans. Public contract addresses are omitted until their complete values and deployment versions are verified; do not use shortened addresses as configuration.
+This Next.js/Fumadocs site implements documentation, search, and a Google Gemini chat route. The transaction application, Solidity contracts, keeper, and monitoring services are separate components. Function names here are references; exact signatures and deployment settings must come from verified source and ABI.
 
 ## System
 
-FOSNFT, Processor, Referral, and Verify are user-facing components on Robinhood Chain. The specified randomness design requests Chainlink VRF on Base using CCIP messaging. Authentication of cross-chain responses, supported lanes, fee funding, and deployed callback interfaces require verification against the final code.
+FOSNFT funds per-position contributions in ProcessorV2 on Robinhood Chain. ProcessorV2 commits closed cycles to future drand evmnet beacons, verifies BLS signatures on-chain, and deterministically selects mint records. A new cycle opens as soon as the preceding one closes. Anyone may submit eligible finalization or invoke the specified seven-day recovery. Referral and optional Verify certificates have separate responsibilities.
 
 ## References
 
 | Section | Scope |
 | :--- | :--- |
-| [Smart Contracts](/docs/technical/smart-contracts) | Component boundaries and target parameters |
-| [FOSNFT & Processor](/docs/technical/allocation-contract) | Mint, reserve, cycle, weighting, and payment rules |
-| [Referral](/docs/technical/referral-contract) | Actual specified function names and plan math |
-| [Verify](/docs/technical/verification-contract) | Certificate issuance, roles, and revocation |
-| [Free Mint](/docs/technical/free-mint-contract) | Confirmed cycle freebies versus planned Genesis campaign |
-| [Campaign](/docs/technical/campaign-contract) | Carried-forward campaign design and funding constraints |
-| [Application](/docs/technical/application) | Wallet and state integration requirements |
-| [Security](/docs/technical/security) | Risks and required implementation checks |
-| [APIs](/docs/technical/apis) | Implemented docs routes and main-app integration models |
-| [Network information](/docs/protocol/platform) | Mainnet/testnet IDs and registry references |
+| [Smart Contracts](/docs/technical/smart-contracts) | Component boundaries, stored settings, and authority |
+| [FOSNFT & ProcessorV2](/docs/technical/allocation-contract) | Contributions, signatures, selection, terminal states, and claims |
+| [Referral](/docs/technical/referral-contract) | Registration, direct attribution, plan rates, and upgrades |
+| [Verify](/docs/technical/verification-contract) | Certificate origins, roles, and status |
+| [Free Mint](/docs/technical/free-mint-contract) | Per-cycle funded positions and separate campaign plans |
+| [Campaign](/docs/technical/campaign-contract) | Planned growth incentives and funding constraints |
+| [Application](/docs/technical/application) | Wallet interactions, finalization controls, and refresh behavior |
+| [Operations](/docs/technical/operations) | FOSNFT reserves, keeper gas, polling, and monitoring |
+| [Security](/docs/technical/security) | Signature, timing, state, funds, and role checks |
+| [APIs](/docs/technical/apis) | Documentation endpoints and indexing models |
 
-## Documentation-site workflow
+## Site workflow and AI
 
-Use Node.js >=20.9 and the committed lockfile: `npm ci`, `npx fumadocs-mdx`, `npm run dev`. Validate with `npx tsc --noEmit` and `npm run build`. Inter is vendored with its license, so the production build needs no Google Fonts download. `GEMINI_API_KEY` enables real AI responses; without it, chat returns an explicit configuration error. Set credentials securely in the cloud/deployment environment, never in source control.
+Use Node.js >=20.9: `npm ci`, `npx fumadocs-mdx`, and `npm run dev`. Build with `npm run build`. Inter is vendored with its license. The chat provider is Google Gemini, model `gemini-2.5-flash`, with current generated documentation and bounded conversation context. Real responses require a server-side `GEMINI_API_KEY` and access to `generativelanguage.googleapis.com`; configuration in one deployment does not configure another. Never place the key in client code or source control.
