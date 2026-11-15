@@ -58,17 +58,17 @@ for filename, paths in [('fos.md', protocol_paths), ('Fos Technical Doc.md', tec
 
 intro = '''# Executive Summary
 
-FOS offers Fos Digital Collectibles with protocol-defined promotional distributions, independent single-level referrals, and optional authenticity certificates on Robinhood Chain. ProcessorV2 verifies public drand evmnet signatures on-chain. A closed cycle commits to a future beacon, and anyone can submit the eligible signature for deterministic selection and allocation processing.
+FOS offers Fos Digital Collectibles with protocol-defined promotional distributions, independent single-level referrals, and authenticity registration on Robinhood Chain. Current FOSNFT and Referral integrations use Verify’s `certifyFromContract` registry path without minting a second NFT. Manual issuance is a separate capability whose ABI and permissions must be verified independently. ProcessorV2 verifies public drand evmnet signatures on-chain. A closed cycle commits to a future beacon, and anyone can submit the eligible signature for deterministic selection and allocation processing.
 
-The supplied reference/test configuration uses 20 positions, free positions 5 and 10 in every cycle of each collection, double weight for the first five positions, and 17 selected mint records. The actual stored settings of each cycle control execution. Nominal product labels are not configured ETH price quotes or a universal production-capacity commitment.
+The public protocol specification uses 500 mint positions, 17 selected mint records, double weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual stored settings are authoritative for execution. Nominal product labels are not configured ETH price quotes.
 
 The final mint closes its cycle and immediately opens the next. Finalization is separate. The keeper normally delivers the signature; public submission and application assistance provide additional completion paths. A closed, unfinalized cycle becomes eligible for a contribution refund after seven days. Failed direct transfers remain deferred liabilities.
 
-This paper describes supplied project implementation summaries. It does not provide independently verified Solidity, a complete deployment ABI, an audit certification, live operational measurements, or professional advice. It does not publish shortened or unverified operational addresses.
+This paper describes the public protocol specification. It does not provide independently verified Solidity, a complete deployment ABI, an audit certification, live operational measurements, or professional advice. It does not publish shortened or unverified operational addresses.
 
 ## Product and operational principles
 
-- Collectibles, referral plans, and certificate status have separate responsibilities.
+- Collectibles, referral plans, and authenticity status have separate responsibilities.
 - Stored cycle rules, future beacon commitments, and on-chain verification make selection inspectable.
 - Selection is weighted and probabilistic before the signature is available; a purchase does not guarantee an allocation.
 - Free positions have zero purchase value for the user but require system-funded contributions and user gas.
@@ -77,9 +77,9 @@ This paper describes supplied project implementation summaries. It does not prov
 
 # Market Context
 
-The research source review is dated November 13, 2026. Pinned Robinhood metadata, the ERC-721 standard, and drand cryptographic source support the infrastructure discussion. Product settings come from the supplied FOS summaries. Proposed user segments and adoption measures are hypotheses rather than observed market share, user counts, or financial forecasts. Direct public-beacon access and deployed FOS code were not independently verified in this review.
+The research source review is dated November 13, 2026. Pinned Robinhood metadata, the ERC-721 standard, and drand cryptographic source support the infrastructure discussion. Product settings follow the public protocol specification. Proposed user segments and adoption measures are hypotheses rather than observed market share, user counts, or financial forecasts. Direct public-beacon access and deployed FOS code were not independently verified in this review.
 
-Per-paid-mint pool fractions are 95%, 97%, and 98%. These are accounting flows rather than individual returns. With two free positions in the reported 20-position configuration, cycle admin fees do not cover free-position contributions. Continued operation needs carried reserves or top-ups, plus a separate gas budget.
+Per-paid-mint pool fractions are 95%, 97%, and 98%. These are accounting flows rather than individual returns. The public cycle model has 495 paid positions and five gas-only positions, or 1% of its 500 positions. Net reserve change is paid-position admin fees minus the five system-funded contributions. A positive full-cycle net reserve change does not guarantee liquidity at the next free position: available FOSNFT funds must cover that contribution when due. Keeper gas requires a separate budget.
 '''
 
 architecture = r'''
@@ -98,7 +98,7 @@ architecture = r'''
 \draw[->,dashed] (beacon) -- node[right,font=\footnotesize] {Signature} (caller);
 \draw[->,thick] (caller.west) -| node[pos=.3,below,font=\footnotesize] {Submit for verification} (processor.south);
 \node[box] (referral) at (0,-4.5) {Referral\\Independent plans};
-\node[box] (verify) at (5.3,-4.5) {Verify\\Origin certificates};
+\node[box] (verify) at (5.3,-4.5) {Verify\\Authenticity registry};
 \draw[->,dashed] (mint.south) -- ++(0,-2.5) -| node[pos=.7,right,font=\footnotesize] {Optional} (verify.north);
 \draw[->,dashed] (referral) -- node[above,font=\footnotesize] {Optional} (verify);
 \end{tikzpicture}
@@ -150,7 +150,7 @@ for section in sections:
 whitepaper += '''
 # Governance, Risks, and Eligibility
 
-Supported owner powers, stored cycle settings, and deployment-fixed values must be distinguished. Referral prices and split rates are configurable. Verify permissions include issuer management and revocation. ProcessorV2 fixes the beacon public key and seven-day refund delay at deployment, while cycle configuration must be read for the actual cycle. Independent audits, administrative key protections, and deployment evidence require their own published support.
+Supported owner powers, stored cycle settings, and deployment-fixed values must be distinguished. Referral prices and split rates are configurable. Verify registry permissions, manual issuance, read interfaces, and revocation must be checked against the verified ABI separately from the current certifyFromContract integrations. ProcessorV2 fixes the beacon public key and seven-day refund delay at deployment, while cycle configuration must be read for the actual cycle. Independent audits, administrative key protections, and deployment evidence require their own published support.
 
 Users face contract, wallet, network, public-beacon availability, service-operation, ETH volatility, and regulatory risks. An informational interface does not guarantee contract correctness, transaction completion, allocations, resale liquidity, or financial returns. Funds enter contracts and remain subject to their accounting and state transitions.
 
@@ -169,8 +169,8 @@ The project access policy requires age 18 or older and excludes the United State
 | Closed cycle remains unfinalized for seven days | Anyone can explicitly request contribution refunds under the contract checks |
 | Refund races with finalization | First valid confirmed terminal transition governs; the incompatible operation is rejected |
 | Recipient rejects ETH | Liability remains recorded for claim() |
-| Referral registration has no referrer | Full initial or upgrade payment is allocated to admin |
-| Certificate is revoked | Existence and ownership persist; current status reports revoked |
+| Referral registration has no referrer | Full initial or upgrade payment is the administrative allocation; this does not mean a transfer to one wallet |
+| Authenticity registration is revoked | Record existence does not establish current validity; consult the verified registry read interface |
 
 # Appendix: Glossary
 
@@ -180,16 +180,16 @@ The project access policy requires age 18 or older and excludes the United State
 | drand evmnet | Public threshold-BLS beacon used by the supplied ProcessorV2 configuration |
 | Beacon commitment | Future drand round stored when a cycle closes |
 | Finalization | Public submission and verification of the eligible signature followed by selection and allocations |
-| Weight | Number of selection entries assigned to a mint record; first five are doubled in the reference configuration |
+| Weight | Number of selection entries assigned to a mint record; the first 100 have two entries each and the other 400 have one, giving 600 weighted entries; all copies of a selected record are removed so each record is selected at most once |
 | Free position | Zero purchase value for the user, gas still applies, and FOSNFT supplies the full contribution |
 | Contribution refund | Terminal return of per-position pool funding after the seven-day eligibility delay |
 | Deferred claim | Recorded ETH liability after a direct transfer fails |
-| Verify certificate | Separate ERC-721 origin record with active/revoked status |
+| Verify registration | Current FOSNFT and Referral integrations call certifyFromContract to record authenticity without a second NFT; manual issuance requires separate ABI verification |
 
 # References
 
-1. Supplied ProcessorV2 implementation summary dated November 13, 2026, recorded in the repository as `processor-v2.md`.
-2. Supplied independent Referral and Verify specification, summarized in `referral-and-verify.md` and the current contract references.
+1. [Public protocol specification](/docs/protocol) and [collection mechanics](/docs/protocol/mechanics).
+2. [Referral contract reference](/docs/technical/referral-contract) and [Verify registry reference](/docs/technical/verification-contract).
 3. Current protocol, integration, operational, and research pages linked throughout this document.
 4. Pinned external sources cited in the research reports; source integrity and verification boundaries are recorded in `manifest.json`.
 
@@ -216,7 +216,7 @@ subprocess.run([
     '-V', 'mainfont=DejaVu Serif', '-V', 'monofont=DejaVu Sans Mono',
     '-M', 'title=FOS: The Digital Collectibles and Allocation Protocol',
     '-M', 'subtitle=Robinhood Chain / drand evmnet / Public Finalization and Recovery',
-    '-M', 'author=FOS Project Documentation', '-M', 'date=November 13, 2026',
+    '-M', 'author=FOS Project Documentation', '-M', 'date=November 15, 2026',
     '-o', str(ROOT/'whitepaper/whitepaper.tex'),
 ], check=True)
 p = ROOT/'whitepaper/whitepaper.tex'
