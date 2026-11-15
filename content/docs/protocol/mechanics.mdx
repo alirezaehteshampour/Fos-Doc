@@ -7,9 +7,9 @@ description: drand commitments, weighted selection, free positions, allocations,
 
 ## Minting and configuration
 
-Call `buyAndMint(collectionType, tokenURI)` on FOSNFT on Robinhood Chain using the verified ABI. Only FOSNFT may register the resulting mint record and matching pool contribution in ProcessorV2. Verify can issue a separate authenticity certificate when connected and authorized.
+Call `buyAndMint(collectionType, tokenURI)` on FOSNFT on Robinhood Chain using the verified ABI. Only FOSNFT may register the resulting mint record and matching pool contribution in ProcessorV2. The current FOSNFT and Referral integrations record authenticity through `certifyFromContract` without minting a second NFT. FOSNFT submits `ORIGIN_LOTTERY`, its token ID and the purchaser. Initial Referral registration submits `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification in this path. Verify is a separate registry; its manual-issuance capabilities, read interfaces and revocation permissions must be checked against the verified registry ABI separately from these integration calls. Record existence does not establish current validity.
 
-The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
+The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 
 ## Prices and accounting
 
@@ -30,11 +30,9 @@ Admin fees remain in FOSNFT. The configured pool contribution goes to ProcessorV
 
 ## Free positions in every cycle
 
-Positions **5 and 10** in the reported configuration are free to the purchaser in **every cycle of Buddy, Samurai, and Noble**. The purchaser sends zero purchase value and pays network gas. FOSNFT supplies the full configured pool contribution from its own balance. Position 5 also has double selection weight; position 10 has ordinary weight.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
 
-If FOSNFT cannot fund the next free position, that mint fails. Paying the ordinary purchase price does not bypass a free position. That collection cycle cannot advance past the position until FOSNFT receives enough ETH. The first four paid mints do not generate enough admin fees to fund position 5, so a new cycle needs a carried reserve.
-
-The contract's withdrawable amount protects remaining free positions in currently active cycles, not all future cycles. Operations must also leave a reserve for several upcoming cycles across all three collections. Funding FOSNFT resolves a free-position shortage; funding the keeper wallet serves a separate purpose.
+Keep enough FOSNFT funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
 
 ## Beacon commitment and cycle lifecycle
 
@@ -57,7 +55,7 @@ pick i     = keccak256(seed, i) mod remainingPoolSize
 
 These formulas describe the selection sequence, not a complete ABI or byte-encoding specification. Exact encodings, integer types, pool ordering, and removal order must match verified ProcessorV2 code when independently reproducing a result. Use the contract's public `selectWinners` function with its verified ABI where appropriate. The FOS hash of the signature must not be replaced by an API field without checking the contract's exact hash rule.
 
-The first five positions each contribute two selection entries; the remaining positions contribute one. A 20-position reference cycle therefore begins with **25 weighted entries**. After a record is selected, all its entries are removed. Each mint record can be selected at most once per cycle. One wallet can receive multiple allocations through different records. Double weight describes relative selection weight, not a guaranteed allocation or an exact doubling of final inclusion probability.
+The first 100 mint records have two selection entries each; the other 400 have one, creating 600 weighted entries. After a record is selected, all copies of that record are removed. Each record can be selected once, while different records belonging to one wallet can receive separate allocations. Double weight does not guarantee selection or exactly double the final inclusion probability.
 
 ## Allocations and claims
 
@@ -67,7 +65,7 @@ The first five positions each contribute two selection entries; the remaining po
 | Next six | 6 | 30% | 5% |
 | Next ten | 10 | 20% | 2% |
 
-These are the reported group settings. Payments are attempted directly. Failed transfers are recorded in `pendingWithdrawals` and can be collected through `claim()`. A failed direct transfer does not erase the liability.
+These are the protocol allocation groups; read the selected cycle’s stored settings before signing. Payments are attempted directly. Failed transfers are recorded in `pendingWithdrawals` and can be collected through `claim()`. A failed direct transfer does not erase the liability.
 
 ## Who completes a closed cycle?
 

@@ -18,16 +18,16 @@ Use the configured Robinhood environment: mainnet chain ID 4663 or testnet 46630
 Project policy requires age 18 or older and excludes the United States, Canada, United Kingdom, EEA, China, and sanctioned jurisdictions. Read the [terms](/docs/terms) and do not bypass restrictions.
 </Accordion>
 <Accordion title="What are the prices and cycle settings?">
-Buddy, Samurai, and Noble have nominal $3/$13/$25 labels and 5%/3%/2% admin fees. Exact payment is the configured ETH amount. The supplied reference configuration has 20 positions and 17 selected mint records; capacity and allocation rules are stored per cycle. Read the actual selected cycle rather than assuming a universal capacity.
+Buddy, Samurai, and Noble have nominal $3/$13/$25 labels and 5%/3%/2% admin fees. Exact payment is the configured ETH amount. The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 </Accordion>
 <Accordion title="Which positions are free, and does this repeat?">
-In the reported configuration, positions 5 and 10 are free in every cycle of every collection. The user sends zero purchase value and pays gas. FOSNFT supplies the full pool contribution. This recurring rule is separate from a Genesis allowlist campaign.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
 </Accordion>
 <Accordion title="Why can a free mint be blocked?">
 FOSNFT must have enough ETH to fund the contribution. If it does not, the cycle stops at that free position until the contract is topped up. Sending the ordinary paid price cannot bypass the free position. Current-cycle withdrawal protection does not budget all future cycles.
 </Accordion>
 <Accordion title="Which positions have double weight?">
-The first five positions each have two selection entries, and the others have one. A 20-position cycle begins with 25 entries. Position 5 is both free and double-weighted; position 10 has ordinary weight. All copies of a selected record are removed, so a record cannot be selected twice. One wallet may receive allocations through multiple distinct records.
+The first 100 mint records have two selection entries each; the other 400 have one, creating 600 weighted entries. After a record is selected, all copies of that record are removed. Each record can be selected once, while different records belonging to one wallet can receive separate allocations. Double weight does not guarantee selection or exactly double the final inclusion probability.
 </Accordion>
 <Accordion title="What happens at the last mint?">
 That transaction closes the cycle and commits to the current drand round plus 20, approximately 60 seconds ahead at three-second intervals. The next cycle opens immediately. Once the committed signature is published and eligible, a separate finalization verifies it, selects records, and attempts allocations.
@@ -42,7 +42,7 @@ Yes. Anyone can submit the exact committed signature through `finalizeDraw` once
 After 90 seconds from closure, the app attempts mint-assisted finalization. After three minutes, it exposes a public action when the signature is available. Foreground polling is every 30 seconds. The action prompts wallet connection if needed and disappears after completion. Signature or preparation failures must allow an ordinary mint to proceed. These thresholds are app behavior, not contract permission limits.
 </Accordion>
 <Accordion title="How much gas does finalization cost?">
-The caller pays variable network gas. Mint-assisted finalization can add gas to a mint. Supplied observations estimate 1.3–1.6 million gas per finalization, but actual ETH cost depends on the transaction and gas price. Check the wallet estimate; no fixed multiplier or completion-time guarantee applies.
+Finalization gas depends on the deployed code path, cycle configuration, network conditions and transaction gas price. Estimate the exact call before signing and budget the keeper using live estimates. No fixed ETH charge or completion time is guaranteed.
 </Accordion>
 <Accordion title="How are allocations divided?">
 The first selected record receives 50% of the pool plus rounding residue. The next six receive 5% each, and the next ten receive 2% each. The reported settings select 17 distinct records, which need not belong to 17 distinct wallets. Buying a collectible does not guarantee an allocation.
@@ -60,7 +60,7 @@ Each recorded purchaser receives that position's pool contribution. Admin fees a
 Another caller can finalize with the same public signature and its own gas. FOSNFT reserve shortages are different: they block free-position minting and require funding FOSNFT. Keeper gas pays transaction submission; it does not pay allocation pools. Beacon or network unavailability can still delay completion.
 </Accordion>
 <Accordion title="How do referral plans work?">
-Register once with a nominal $2/$5/$10 plan. The direct referrer's own active plan sets 50%/60%/82% of your initial or upgrade payment. Your plan determines the amount. Without a referrer, the admin receives the full payment. Actual prices use configured ETH.
+Register once with a nominal $2/$5/$10 plan. The direct referrer's own active plan sets 50%/60%/82% of your initial or upgrade payment. Your plan determines the amount. Without a direct referrer, 100% of the payment is the administrative allocation. This does not mean the complete allocation is transferred to one wallet. Actual prices use configured ETH.
 </Accordion>
 <Accordion title="Can I upgrade or change my referrer?">
 Upgrade 2→5, 2→10, or 5→10 by paying the current configured price difference. Your original direct referrer remains fixed. No downgrades or repeat registration are permitted. A referrer's upgrade affects subsequent payments, without recalculating earlier payments.
@@ -72,7 +72,7 @@ Referral is independent of collectible minting. If A refers B and B refers C, on
 Direct ETH transfer is attempted. If it fails, the referrer collects the recorded deferred balance with `claim()`. The admin uses a separate permissioned `withdraw()` operation.
 </Accordion>
 <Accordion title="How do authenticity certificates work?">
-Verify issues a separate ERC-721 certificate when connected and authorized. `getStatus` is 0 for absent, 1 for active, and 2 for revoked. `isOfficial` only checks existence and may remain true after revocation. Initial referral registration can issue origin 5, origin ID 0, and empty URI; new issuance on upgrade is not specified.
+The current FOSNFT and Referral integrations record authenticity through `certifyFromContract` without minting a second NFT. FOSNFT submits `ORIGIN_LOTTERY`, its token ID and the purchaser. Initial Referral registration submits `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification in this path. Verify is a separate registry; its manual-issuance capabilities, read interfaces and revocation permissions must be checked against the verified registry ABI separately from these integration calls. Record existence does not establish current validity.
 </Accordion>
 <Accordion title="Can settings change, and is there an independent audit?">
 Cycle rules are stored per cycle; supported changes generally apply to future cycles, with permitted empty-cycle updates. ProcessorV2's beacon public key and seven-day refund delay are fixed at deployment. Referral and Verify owners have documented configuration powers. This repository contains no independent audit report or verified Solidity/ABI bundle.

@@ -2,7 +2,7 @@
 
 Source: project-supplied technical summary dated November 13, 2026. This English reference records supplied behavior; it is not independently verified Solidity, ABI, deployment data, or operational measurements.
 
-The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
+The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 
 ## Beacon and lifecycle
 
@@ -25,7 +25,7 @@ pick i     = keccak256(seed, i) mod remainingPoolSize
 
 These formulas describe the selection sequence, not a complete ABI or byte-encoding specification. Exact encodings, integer types, pool ordering, and removal order must match verified ProcessorV2 code when independently reproducing a result. Use the contract's public `selectWinners` function with its verified ABI where appropriate. The FOS hash of the signature must not be replaced by an API field without checking the contract's exact hash rule.
 
-The first five positions each contribute two selection entries; the remaining positions contribute one. A 20-position reference cycle therefore begins with **25 weighted entries**. After a record is selected, all its entries are removed. Each mint record can be selected at most once per cycle. One wallet can receive multiple allocations through different records. Double weight describes relative selection weight, not a guaranteed allocation or an exact doubling of final inclusion probability.
+The first 100 mint records have two selection entries each; the other 400 have one, creating 600 weighted entries. After a record is selected, all copies of that record are removed. Each record can be selected once, while different records belonging to one wallet can receive separate allocations. Double weight does not guarantee selection or exactly double the final inclusion probability.
 
 | Selection order | Records | Group share | Share per record |
 | :--- | ---: | ---: | ---: |
@@ -33,7 +33,7 @@ The first five positions each contribute two selection entries; the remaining po
 | Next six | 6 | 30% | 5% |
 | Next ten | 10 | 20% | 2% |
 
-These are the reported group settings. Payments are attempted directly. Failed transfers are recorded in `pendingWithdrawals` and can be collected through `claim()`. A failed direct transfer does not erase the liability.
+These are the protocol allocation groups; read the selected cycle’s stored settings before signing. Payments are attempted directly. Failed transfers are recorded in `pendingWithdrawals` and can be collected through `claim()`. A failed direct transfer does not erase the liability.
 
 ## Completion
 
@@ -52,11 +52,9 @@ The caller cannot choose a different valid signature for the committed beacon. W
 
 ## Free-position funding
 
-Positions **5 and 10** in the reported configuration are free to the purchaser in **every cycle of Buddy, Samurai, and Noble**. The purchaser sends zero purchase value and pays network gas. FOSNFT supplies the full configured pool contribution from its own balance. Position 5 also has double selection weight; position 10 has ordinary weight.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
 
-If FOSNFT cannot fund the next free position, that mint fails. Paying the ordinary purchase price does not bypass a free position. That collection cycle cannot advance past the position until FOSNFT receives enough ETH. The first four paid mints do not generate enough admin fees to fund position 5, so a new cycle needs a carried reserve.
-
-The contract's withdrawable amount protects remaining free positions in currently active cycles, not all future cycles. Operations must also leave a reserve for several upcoming cycles across all three collections. Funding FOSNFT resolves a free-position shortage; funding the keeper wallet serves a separate purpose.
+Keep enough FOSNFT funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
 
 ## Recovery
 
@@ -68,8 +66,6 @@ A refunded cycle is terminal and cannot be finalized. A finalized cycle cannot b
 
 The recovery conditions concern elapsed time and cycle state; they do not require anyone to prove a permanent drand outage. Temporary beacon or connectivity problems may also leave a cycle pending. Public finalization can proceed while its contract checks remain satisfied and the cycle has not been refunded.
 
-## Service operations
+## Finalization delivery
 
-Keeper polls every four seconds using getPendingDraws, retrieves the exact evmnet signature, submits finalizeDraw, and records status for monitoring. The Node.js service starts with its host and restarts five seconds after exit. The app polls every 30 seconds in the foreground. A monitor reads status every five minutes and alerts on stale status, errors, old pending cycles, or fewer than five funded finalizations.
-
-Reported gas samples are 1.3–1.6 million gas, approximately 0.000026–0.000033 ETH at the observed gas price; about 0.0007 ETH was suggested for 20 finalizations. These are variable operational observations. The Buddy test example reports 0.00000018 ETH in admin fees versus 0.00000038 ETH in free-position costs. Initial top-up amounts, completed-cycle counts, and reported successful selections do not independently establish current balances, uptime, or verified security. No shortened contract or keeper address is published as configuration.
+A keeper or any independent caller retrieves the committed public evmnet signature and submits `finalizeDraw` when eligible. Finalization gas depends on the deployed code path, cycle configuration, network conditions and transaction gas price. Estimate the exact call before signing and budget the keeper using live estimates. No fixed ETH charge or completion time is guaranteed.

@@ -76,7 +76,7 @@ for relative in paths:
     body = re.sub(r'<div\b.*?</div>', '', body, flags=re.S).replace('<ChartRegistry />', '').strip()
     assert body in knowledge, f'Stale AI reference: {relative}'
 public_text(knowledge, 'AI knowledge')
-for relative in ['protocol/index.mdx', 'protocol/mechanics.mdx', 'technical/smart-contracts.mdx', 'technical/allocation-contract.mdx', 'market-insights/economics.mdx', 'about.mdx']:
+for relative in ['protocol/index.mdx', 'protocol/mechanics.mdx', 'technical/smart-contracts.mdx', 'technical/allocation-contract.mdx', 'market-insights/economics.mdx', 'about.mdx', 'faq.mdx']:
     public_spec((DOCS/relative).read_text(), relative)
 for file in [ROOT/'Fos doc/fos.md', ROOT/'Fos doc/Fos Technical Doc.md', ROOT/'whitepaper/whitepaper.md', ROOT/'whitepaper/whitepaper.tex']:
     public_text(file.read_text(), file)
@@ -138,6 +138,24 @@ for token in ['certifyFromContract', 'registry', 'ABI']:
     assert token in verify, f'Missing Verify registry rule: {token}'
 assert re.search(r'(?:without (?:minting )?a second NFT|no second NFT)', plain(verify), re.I)
 assert re.search(r'manual', verify, re.I), 'Manual issuance must be distinguished'
+
+# Keep public wording consistent across the referral, recovery, and scoring pages.
+for relative in ['referral.mdx', 'protocol/referral.mdx', 'technical/referral-contract.mdx']:
+    text = (DOCS/relative).read_text()
+    assert 'Administrative allocation' in text and 'adminAmount =' not in text
+    assert 'the admin receives $0.54' not in text
+    for share in ['50%', '60%', '82%', '40%', '18%']:
+        assert share in text, (relative, share)
+assert 'administrativeAllocation = payment - refAmount' in (DOCS/'technical/referral-contract.mdx').read_text()
+terms = (DOCS/'terms.mdx').read_text()
+for token in ['604,800', 'refundRound', 'mandatory', 'consent process', 'Campaign Allocations']:
+    assert token in terms, f'Missing refund policy rule: {token}'
+assert 'ALL SALES ARE FINAL' not in terms and 'you waive your right of withdrawal' not in terms
+for relative in ['leaderboard.mdx', 'technical/campaign-contract.mdx']:
+    text = (DOCS/relative).read_text()
+    for token in ['gas-only', 'UTC', 'indexer', 'Points do not guarantee an allocation']:
+        assert token in text, (relative, token)
+assert (DOCS/'referral.mdx').read_text().split('Referral is independent', 1)[1] == (DOCS/'protocol/referral.mdx').read_text().split('Referral is independent', 1)[1], 'Referral pages diverged'
 
 pdf_text = subprocess.check_output(['pdftotext', str(ROOT/'public/whitepaper.pdf'), '-'], text=True)
 for term in ['Robinhood', 'drand', 'evmnet', 'ProcessorV2', 'refundRound', 'finalizeDraw', 'pendingWithdrawals', 'certifyFromContract', '604,800', '1,425.00', '6,305.00', '12,250.00', '50%', '60%', '82%', 'November 15, 2026']:

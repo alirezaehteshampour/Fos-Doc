@@ -36,13 +36,13 @@ Use Node.js >=20.9: `npm ci`, `npx fumadocs-mdx`, and `npm run dev`. Build with 
 | FOSNFT | Minting, exact payment, retained admin funds, funded free positions | Robinhood |
 | ProcessorV2 | Authorized records, stored cycles, drand verification, allocations, recovery | Robinhood |
 | Referral | Independent plans, fixed direct attribution, upgrades, and payments | Robinhood |
-| Verify | Separate ERC-721 origin certificates and active/revoked status | Robinhood |
+| Verify | Separate authenticity registry; current integrations do not mint a second NFT | Robinhood |
 
 Only FOSNFT registers mint records with ProcessorV2. Verify is optional for FOSNFT and Referral and requires approval. ProcessorV2 does not directly issue Verify certificates in the supplied structure.
 
 ## Collection parameters
 
-The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
+The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 
 | Collection | Type ID | Nominal label | Admin fee | Admin per paid mint | Pool contribution per position |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -56,7 +56,7 @@ Dollar labels are product examples. Contract payments, contributions, allocation
 
 ProcessorV2 fixes the drand public key and seven-day refund delay at deployment. Capacity, contribution, allocation groups, and weighted-position settings are stored per cycle. Supported setting changes generally affect future cycles; an empty active cycle can be updated where the implementation permits. The administrator cannot supply an arbitrary random value, manually choose recipients, or withdraw the cycle pool.
 
-Referral owner controls include plan prices, split rates, admin wallet, and Verify connection. Verify owner controls approved issuers, origin types, metadata configuration, and revocation. ERC-721 ownership and certificate status are distinct. This reference does not establish proxy architecture, timelocks, multisigs, or an independent audit.
+Referral owner controls include plan prices, split rates, admin wallet, and Verify connection. Verify owner controls approved issuers, origin types, metadata configuration, and revocation. The current FOSNFT and Referral integrations use `certifyFromContract` to record authenticity without minting a second NFT. FOSNFT supplies `ORIGIN_LOTTERY`, its token ID and purchaser; initial Referral registration supplies `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification. Verify manual issuance and status interfaces must be described separately from its verified registry ABI. Record existence and current validity are distinct. This reference does not establish proxy architecture, timelocks, multisigs, or an independent audit.
 
 ## Deployment validation
 
@@ -68,7 +68,7 @@ Confirm complete addresses, chain ID, bytecode, verified ABI, constructor values
 
 FOSNFT mints the collectible, retains admin fees, and funds free-position contributions. Only its authorized path registers records with ProcessorV2. ProcessorV2 stores collection-scoped cycles, holds allocation pools and deferred liabilities, verifies the committed drand signature on-chain, selects records, and processes allocations or eligible refunds. Referral is independent. ProcessorV2 has no direct Verify connection in the supplied structure.
 
-The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
+The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 
 | Collection | Type ID | Nominal label | Admin fee | Admin per paid mint | Pool contribution per position |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -80,11 +80,9 @@ Dollar labels are product examples. Contract payments, contributions, allocation
 
 ## Free-position reserve
 
-Positions **5 and 10** in the reported configuration are free to the purchaser in **every cycle of Buddy, Samurai, and Noble**. The purchaser sends zero purchase value and pays network gas. FOSNFT supplies the full configured pool contribution from its own balance. Position 5 also has double selection weight; position 10 has ordinary weight.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
 
-If FOSNFT cannot fund the next free position, that mint fails. Paying the ordinary purchase price does not bypass a free position. That collection cycle cannot advance past the position until FOSNFT receives enough ETH. The first four paid mints do not generate enough admin fees to fund position 5, so a new cycle needs a carried reserve.
-
-The contract's withdrawable amount protects remaining free positions in currently active cycles, not all future cycles. Operations must also leave a reserve for several upcoming cycles across all three collections. Funding FOSNFT resolves a free-position shortage; funding the keeper wallet serves a separate purpose.
+Keep enough FOSNFT funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
 
 ## Commitment and verification
 
@@ -107,7 +105,7 @@ pick i     = keccak256(seed, i) mod remainingPoolSize
 
 These formulas describe the selection sequence, not a complete ABI or byte-encoding specification. Exact encodings, integer types, pool ordering, and removal order must match verified ProcessorV2 code when independently reproducing a result. Use the contract's public `selectWinners` function with its verified ABI where appropriate. The FOS hash of the signature must not be replaced by an API field without checking the contract's exact hash rule.
 
-The first five positions each contribute two selection entries; the remaining positions contribute one. A 20-position reference cycle therefore begins with **25 weighted entries**. After a record is selected, all its entries are removed. Each mint record can be selected at most once per cycle. One wallet can receive multiple allocations through different records. Double weight describes relative selection weight, not a guaranteed allocation or an exact doubling of final inclusion probability.
+The first 100 mint records have two selection entries each; the other 400 have one, creating 600 weighted entries. After a record is selected, all copies of that record are removed. Each record can be selected once, while different records belonging to one wallet can receive separate allocations. Double weight does not guarantee selection or exactly double the final inclusion probability.
 
 ## Allocation accounting
 
@@ -117,7 +115,7 @@ The first five positions each contribute two selection entries; the remaining po
 | Next six | 6 | 30% | 5% |
 | Next ten | 10 | 20% | 2% |
 
-These are the reported group settings. Payments are attempted directly. Failed transfers are recorded in `pendingWithdrawals` and can be collected through `claim()`. A failed direct transfer does not erase the liability.
+These are the protocol allocation groups; read the selected cycle’s stored settings before signing. Payments are attempted directly. Failed transfers are recorded in `pendingWithdrawals` and can be collected through `claim()`. A failed direct transfer does not erase the liability.
 
 ## Public finalization and recovery
 
@@ -152,13 +150,13 @@ Referral manages registered wallets and independent paid plans on Robinhood Chai
 
 ## Initial rates
 
-| Referrer's active plan | Share of a direct referral's payment | Admin share |
+| Referrer's active plan | Share of a direct referral's payment | Administrative allocation |
 | :--- | ---: | ---: |
 | $2 plan | 50% | 50% |
 | $5 plan | 60% | 40% |
 | $10 plan | 82% | 18% |
 
-The **referrer's own active plan at payment time** determines the split, for both registration and upgrades. The buyer's plan determines the payment amount, not the commission percentage. Without a referrer, 100% goes to the admin. Dollar labels are nominal plan names; exact payment is the configured ETH price.
+The **referrer's own active plan at payment time** determines the split, for both registration and upgrades. The buyer's plan determines the payment amount, not the commission percentage. Without a referrer, 100% is the administrative allocation. This allocation is an accounting share, the amount remaining after the direct-referral commission; it does not mean the complete allocation is transferred to one wallet. Dollar labels are nominal plan names, not ETH conversion quotes; exact payment is the configured ETH price.
 
 ## Specified write interfaces
 
@@ -192,20 +190,20 @@ Useful reads are `getUpgradeCost`, `getUserInfo`, `getReferralLink`, and `adminW
 ```text
 cost = tierPrice[newTier] - tierPrice[oldTier]
 refAmount = floor(payment * tierReferrerBps[userTier[directReferrer]] / 10000)
-adminAmount = payment - refAmount
+administrativeAllocation = payment - refAmount
 ```
 
 Without a direct referrer, `refAmount = 0`. The referrer's active plan at payment time applies to registration and upgrade payments. Later plan changes never recalculate already processed payments. Admin funds must exclude `pendingWithdrawals` liabilities.
 
 ## Authority and Verify integration
 
-Owner controls include prices, percentages, admin wallet, and Verify connection. Prices must remain strictly ordered 2 < 5 < 10. When Verify is connected and Referral is an approved minter, initial registration issues a certificate with origin type 5, origin ID 0, and empty URI. Upgrade certificate issuance is not defined.
+Owner controls include prices, percentages, admin wallet, and Verify connection. Prices must remain strictly ordered 2 < 5 < 10. When Verify is connected and Referral is authorized, initial registration calls `certifyFromContract` with `ORIGIN_REFERRAL`, `originId = uint256(uint160(user))`, and the registering `user` as the certified purchaser. This records certification in the registry without minting a second NFT. Upgrades do not create a new certification.
 
-See [public referral examples](/docs/referral). Test ETH prices reported in the specification are not production prices. Validate exact amount enforcement, unauthorized reconfiguration, rejected receiver claims, and reentrancy before deployment.
+See [public referral examples](/docs/referral). Validate exact amount enforcement, unauthorized reconfiguration, rejected receiver claims, and reentrancy before deployment.
 
 # Verify Contract
 
-Verify issues a separate ERC-721 certificate for supported official events. It does not hold allocation pools, run referrals, pay allocations, or perform recipient selection.
+Verify records authenticity and origin certifications for supported official events. FOSNFT and Referral call `certifyFromContract` without minting a second NFT. Verify does not hold allocation pools, run referrals, pay allocations, or perform recipient selection.
 
 ## Origins
 
@@ -217,54 +215,73 @@ Verify issues a separate ERC-721 certificate for supported official events. It d
 | 4 | `ORIGIN_ADMIN` | Manual admin issuance |
 | 5 | `ORIGIN_REFERRAL` | Initial referral registration |
 
-Owner may define or enable/disable origin types using `setOriginType`.
+Origin configuration and source authorization must follow the verified registry ABI and deployed permissions.
 
-## Issuance and authorization
+## Contract certification
 
-- `adminMint(to, originTypeId, originId, uri)` is limited to owner or `adminWallet`.
-- `mintFromContract(to, originTypeId, originId, uri)` requires `approvedMinters[msg.sender] == true`.
-- Owner authorizes a source with `setApprovedMinter`; the source sets its Verify connection with `setVerifyContract` under its own access controls.
-- Ordinary wallets cannot directly mint certificates.
+Connected and authorized source contracts call `certifyFromContract`. Use the verified registry ABI for its complete parameter types and ordering; the values below describe the certification data, not a full function signature.
 
-FOSNFT's connected mint path issues origin type 2, `originId = fosTokenId`, and the supplied URI. Referral's connected registration path issues origin type 5, origin ID 0, and empty URI. The specification does not issue a new certificate on referral upgrade. ProcessorV2 has no direct Verify integration in the supplied design.
+| Source event | Origin | Origin ID | Certified purchaser |
+| :--- | :--- | :--- | :--- |
+| FOSNFT mint | `ORIGIN_LOTTERY` (2) | FOSNFT `tokenId` | Purchaser recorded for that mint |
+| Initial Referral registration | `ORIGIN_REFERRAL` (5) | `uint256(uint160(user))` | Registering `user` |
 
-## Records
+Referral upgrades do not create a new certification. ProcessorV2 has no direct Verify integration in the supplied design. A registry record does not establish a second token or a guarantee of an allocation.
 
-Token IDs begin at 1 and increase. `getNftInfo` exposes the record; `totalMinted` gives the issuance count.
+## Manual issuance
 
-| Field | Meaning |
+Manual administrative issuance is separate from the FOSNFT and Referral certification paths. Use only the manual issuance capability, caller permissions, and arguments established by the verified registry ABI. If that manual path supports issuing a separate NFT, that token behavior applies only to manual issuance; it must not be inferred for `certifyFromContract`. No manual issuance signature is specified here.
+
+## Registry reads
+
+Read the registry's origin, source contract, source identifier, certified purchaser, existence, and current validity using the capabilities exposed by the verified registry ABI. Exact accessor names, parameter types, return layouts, and status encodings must be confirmed against that ABI. A recorded purchaser identifies the certified event participant; it does not establish current ERC-721 ownership. Read FOSNFT ownership separately when a current holder is needed.
+
+Record existence and current validity are distinct. A record may remain present after revocation, so an existence-only check must not be presented as proof of active certification. Do not infer a verification result from a wallet address or token ID alone.
+
+## Revocation
+
+Revocation is a separate registry capability restricted to the authority established by the verified registry ABI and deployed permissions. Confirm its callable interface and validity semantics before integration; no revoke signature or reason-code format is specified here. Revocation concerns certification validity and must not be presented as burning or transferring the linked FOSNFT. Manual issuance permission alone does not establish revocation authority.
+
+## Registry ABI reference
+
+The following manual issuance, read, and revocation APIs are specified separately from contract certification. Confirm their availability, exact signatures, return layouts, permissions, and semantics against the verified registry ABI and deployed code before integration. Their inclusion here does not establish deployment verification or imply that these capabilities have been removed or changed.
+
+| Specified API | Specified capability, subject to ABI confirmation |
 | :--- | :--- |
-| `exists` | Record is registered |
-| `active` | Current validity flag |
-| `originType` | Origin category |
-| `originContract` | Source contract or issuing caller |
-| `originId` | Source event/asset identifier |
-| `minter` | Initial recipient of the Verify NFT |
-| `createdAt` | Issuance timestamp |
+| `adminMint(to, originTypeId, originId, uri)` | Manual issuance by the owner or `adminWallet`; separate from FOSNFT and Referral certification |
+| `getNftInfo` | Read the registered record and its origin information; confirm the returned fields and types |
+| `getStatus` | Read current validity: 0 `NOT_REGISTERED`, 1 `OFFICIAL_ACTIVE`, 2 `OFFICIAL_REVOKED` |
+| `isOfficial(tokenId)` | Check record existence only; may remain true for a revoked record and does not establish current validity |
+| `revoke(tokenId, reasonCode)` | Owner-only revocation, setting `active = false` while preserving the record and history |
 
-`minter` records the initial recipient and does not identify the current owner. Read ERC-721 ownership for the current holder. A certificate and its linked FOSNFT are separate tokens.
+The specified record fields are `exists`, `active`, `originType`, `originContract`, `originId`, `minter`, and `createdAt`; confirm their availability and layout in the verified ABI. Interpret the recorded participant separately from current ownership of any linked NFT.
 
-## Check current status
+Under the specified revocation semantics, revocation does not burn a manually issued NFT, transfer ownership, or erase the record or history. It does not burn or transfer the linked FOSNFT either. Manual issuance permission for `adminWallet` does not grant owner-only revocation authority. Use `getStatus` for current validity rather than relying on `isOfficial` alone. Any separate NFT issuance or ownership behavior described for `adminMint` applies only to that supported manual path, not to `certifyFromContract`.
 
-| Code | Status | Meaning |
-| ---: | :--- | :--- |
-| 0 | `NOT_REGISTERED` | No record |
-| 1 | `OFFICIAL_ACTIVE` | Official and currently active |
-| 2 | `OFFICIAL_REVOKED` | Officially issued but revoked |
+## Registry interface reference
 
-**`isOfficial(tokenId)` checks existence only. It may return true for a revoked token.** Interfaces must use `getStatus` to display current validity.
+The registry specification describes the following capabilities independently of the current integration calls. Confirm each signature, return encoding and permission against the verified deployed registry ABI before use. These references do not establish that a FOSNFT mint or Referral registration creates an ERC-721 certificate.
 
-Only owner may `revoke(tokenId, reasonCode)`. Revocation sets `active = false`; it does not burn the NFT, transfer ownership, or erase the record/history. Owner also manages approved minters, origins, admin wallet, and URI configuration. `adminWallet` can issue manual certificates but is not described as having owner-only revocation authority.
+| Capability | Registry specification |
+| :--- | :--- |
+| Manual issuance | `adminMint(to, originTypeId, originId, uri)`, restricted to owner or `adminWallet` |
+| Source authorization | Owner-managed `setApprovedMinter`; verify the authorization required by `certifyFromContract` |
+| Origin configuration | Owner-managed `setOriginType` |
+| Record reads | `getNftInfo` exposes certification information; confirm the lookup key and returned fields |
+| Issuance count | `totalMinted` describes NFT issuance where supported; it is not a count of integration certifications |
+| Current validity | `getStatus`: specified codes 0 (`NOT_REGISTERED`), 1 (`OFFICIAL_ACTIVE`), 2 (`OFFICIAL_REVOKED`); confirm deployed semantics |
+| Record existence | `isOfficial` checks existence; an existing revoked record does not establish current validity |
+| Revocation | Owner-only `revoke(tokenId, reasonCode)` in the registry specification; verify the deployed identifier and authority |
+
+For a separately issued manual ERC-721 certificate, the specification retains the token and ownership after revocation while changing its active status. Read ERC-721 ownership separately from the recorded initial recipient. Owner controls also include the admin wallet and URI configuration. Manual issuance permission alone does not grant owner-only revocation authority.
 
 # Free Mint Architecture
 
 ## Free positions in each collection cycle
 
-Positions **5 and 10** in the reported configuration are free to the purchaser in **every cycle of Buddy, Samurai, and Noble**. The purchaser sends zero purchase value and pays network gas. FOSNFT supplies the full configured pool contribution from its own balance. Position 5 also has double selection weight; position 10 has ordinary weight.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
 
-If FOSNFT cannot fund the next free position, that mint fails. Paying the ordinary purchase price does not bypass a free position. That collection cycle cannot advance past the position until FOSNFT receives enough ETH. The first four paid mints do not generate enough admin fees to fund position 5, so a new cycle needs a carried reserve.
-
-The contract's withdrawable amount protects remaining free positions in currently active cycles, not all future cycles. Operations must also leave a reserve for several upcoming cycles across all three collections. Funding FOSNFT resolves a free-position shortage; funding the keeper wallet serves a separate purpose.
+Keep enough FOSNFT funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
 
 These positions use the normal FOSNFT mint entry point with zero purchase value and are not a Genesis allowlist feature. Their records enter the same configured selection process as other cycle records. If an eligible cycle is refunded, each free position's funded pool contribution goes to its recorded purchaser.
 
@@ -280,7 +297,7 @@ The roadmap describes a separate growth campaign targeting 5,000 users, a 30-day
 
 ## Funding boundary
 
-Only available admin funds may be committed to a campaign. Referral admin receipts vary with the direct referrer's current $2/$5/$10 plan (50%/40%/18%), or 100% without a referrer. FOSNFT retains collection-specific admin fees (5%/3%/2%) but must reserve funding for remaining free positions. Neither ProcessorV2 pools nor deferred user payments may be redirected as campaign revenue.
+Only available admin funds may be committed to a campaign. The administrative allocation is an accounting share distinct from its configured receiving wallet. The referral administrative allocation varies with the direct referrer's active nominal $2/$5/$10 plan (50%/40%/18%), or 100% without a referrer. FOSNFT retains collection-specific admin fees (5%/3%/2%) but must reserve funding for remaining free positions. Neither ProcessorV2 pools nor deferred user payments may be redirected as campaign revenue.
 
 The supplied summary does not establish automatic routing to a campaign vault. Publish that adapter/funding implementation before treating it as active.
 
@@ -290,7 +307,9 @@ Confirm the user-count source, activation authority/date, funding window, increm
 
 ## Leaderboard
 
-Product scoring is direct referral +1, Buddy purchase +2, Samurai +4, Noble +6. The supplied summary provides `referralCount` and `purchaseCount`; it does not establish an on-chain global ranking or new points for referral upgrades. Verify the app/indexer scoring and snapshots before making allocation settlement claims.
+Application/indexer scoring is valid direct referral registration +1 to the direct referrer, referral upgrade 0, Buddy mint +2, Samurai mint +4, and Noble mint +6. Mint points include gas-only positions. Count successful activity once; apply UTC boundaries to daily and weekly periods. Publish the exact weekly cutoff, snapshot, and tie-break rules for the campaign.
+
+The supplied summary provides `referralCount` and `purchaseCount`; those counters do not establish an on-chain global ranking, time-window attribution, or campaign settlement. Campaign eligibility, snapshots, tie-breaks and funded allocations follow separately published campaign rules. Points do not guarantee an allocation.
 
 The campaign is separate from the collection cycle's 17-record selection. Its planned three-account 50/30/20 split must not be confused with the cycle's 1/6/10 collectible groups. See [Growth Campaign](/docs/campaigns/growth).
 
@@ -302,7 +321,7 @@ The wallet transaction application and its keeper are separate from this documen
 
 1. Confirm Robinhood chain ID: mainnet 4663 or testnet 46630. Use the matching verified addresses.
 2. Read the selected collection's active cycle, stored capacity, next position, and exact ETH purchase value.
-3. Display zero purchase value at positions 5 and 10 in the reported configuration, plus gas. If FOSNFT reserves are insufficient, explain that the contract needs funding; paying the ordinary price cannot bypass the position.
+3. Display zero purchase value at positions 10, 100, 200, 300 and 400 under the protocol specification, plus gas. If FOSNFT reserves are insufficient, explain that the contract needs funding; paying the ordinary price cannot bypass the position.
 4. Submit the normal FOSNFT mint call using its verified ABI. Refresh state after a receipt and handle next-position races.
 5. At the final position, show that the cycle closed and its future beacon was committed. The next cycle is immediately open; completion of the closed cycle is a separate action.
 
@@ -326,7 +345,7 @@ Show direct transfer receipts separately from deferred `pendingWithdrawals`. Rej
 
 Read current plan prices and rates. Offer registration once per wallet, valid direct attribution or zero address, and upgrades only to higher plans. Read `getUpgradeCost` before signing. Preserve `referredBy` and show that the referrer's active plan determines the share of each payment. Referral `claim()` differs from admin `withdraw()`.
 
-For Verify use `getStatus` for current validity, `getNftInfo` for origin, and ERC-721 ownership for the current holder. `isOfficial` can remain true after revocation. Initial referral registration may issue a certificate; upgrade issuance is not specified.
+The current FOSNFT and Referral integrations record authenticity through `certifyFromContract` without minting a second NFT. FOSNFT submits `ORIGIN_LOTTERY`, its token ID and the purchaser. Initial Referral registration submits `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification in this path. Verify is a separate registry; its manual-issuance capabilities, read interfaces and revocation permissions must be checked against the verified registry ABI separately from these integration calls. Record existence does not establish current validity.
 
 ## Operational views
 
@@ -345,27 +364,17 @@ Cycle contributions already reside in ProcessorV2. Routine finalization does not
 
 ## FOSNFT reserve management
 
-In the reported configuration, positions 5 and 10 of every cycle in each collection require funded contributions. The first four paid mints cannot cover position 5 by themselves. Keep a carried reserve and enough additional funding for several future cycles across all three collections. The contract's withdrawable display protects remaining free positions in active cycles only.
-
-The supplied Buddy test example records **0.00000018 ETH** in admin fees from 18 paid positions and **0.00000038 ETH** in contributions for two free positions: a **0.00000020 ETH shortfall per cycle**. These are test-configuration amounts, not production prices. A reported initial top-up is not a verified current balance. Inspect current prices, contribution settings, active cycles, and actual FOSNFT balance before withdrawing or topping up. See [economics](/docs/market-insights/economics).
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle. Keep enough FOSNFT funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
 
 ## Keeper cycle
 
-The supplied service is a Node.js program, `keeper.js`, run as a persistent system service. It starts with the server and restarts five seconds after exit. Every four seconds it:
+A keeper reads `getPendingDraws`, retrieves the exact committed evmnet signature, and submits `finalizeDraw` once eligible. The caller pays transaction gas. Any independent caller can submit the same eligible signature and obtain the same deterministic result for the stored cycle.
 
-1. Reads `getPendingDraws` for closed cycles and their committed beacon rounds.
-2. Requests the exact evmnet signature from public drand infrastructure such as `api.drand.sh`.
-3. Waits and retries when the beacon is not published or the chain's time check is not satisfied.
-4. Submits `finalizeDraw` with the signature, paying network gas from its configured wallet.
-5. Records pending count, last completion, errors, wallet balance, and estimated funded finalizations in its status file for the admin panel and monitor.
+If another caller completes the cycle first, refresh the terminal state. Temporary RPC or beacon-access failures can delay delivery; the public signature does not let the caller choose recipients.
 
-Another caller may finish a cycle first. Treat that race as a state refresh, not a different selection. Temporary RPC/API failures retry in later cycles. Repeated identical per-cycle errors are deduplicated in the supplied logging behavior. The keeper transports public data; it cannot choose a different valid signature or recipient result.
+## Gas budget
 
-## Gas budget and monitoring
-
-The supplied observations estimate **1.3–1.6 million gas** per finalization and roughly **0.000026–0.000033 ETH** at the observed gas price. These are reported samples, not independently reproduced measurements or fixed charges. A working reserve for about 20 finalizations was estimated at approximately **0.0007 ETH**. Calculate the actual budget from live estimates and gas price.
-
-The admin panel shows wallet balance and estimated remaining finalizations. A monitoring script checks the status file every five minutes and sends configured operator alerts for stale keeper status, repeated completion errors, fewer than five funded finalizations, and unusually old pending cycles. Alert delivery depends on the deployed monitoring and mail configuration; these services are outside this documentation repository.
+Finalization gas depends on the deployed code path, cycle configuration, network conditions and transaction gas price. Estimate the exact call before signing and budget the keeper using live estimates. No fixed ETH charge or completion time is guaranteed.
 
 ## Public completion and recovery
 

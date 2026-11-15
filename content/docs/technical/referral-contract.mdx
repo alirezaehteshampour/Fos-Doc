@@ -9,13 +9,13 @@ Referral manages registered wallets and independent paid plans on Robinhood Chai
 
 ## Initial rates
 
-| Referrer's active plan | Share of a direct referral's payment | Admin share |
+| Referrer's active plan | Share of a direct referral's payment | Administrative allocation |
 | :--- | ---: | ---: |
 | $2 plan | 50% | 50% |
 | $5 plan | 60% | 40% |
 | $10 plan | 82% | 18% |
 
-The **referrer's own active plan at payment time** determines the split, for both registration and upgrades. The buyer's plan determines the payment amount, not the commission percentage. Without a referrer, 100% goes to the admin. Dollar labels are nominal plan names; exact payment is the configured ETH price.
+The **referrer's own active plan at payment time** determines the split, for both registration and upgrades. The buyer's plan determines the payment amount, not the commission percentage. Without a referrer, 100% is the administrative allocation. This allocation is an accounting share, the amount remaining after the direct-referral commission; it does not mean the complete allocation is transferred to one wallet. Dollar labels are nominal plan names, not ETH conversion quotes; exact payment is the configured ETH price.
 
 ## Specified write interfaces
 
@@ -49,13 +49,13 @@ Useful reads are `getUpgradeCost`, `getUserInfo`, `getReferralLink`, and `adminW
 ```text
 cost = tierPrice[newTier] - tierPrice[oldTier]
 refAmount = floor(payment * tierReferrerBps[userTier[directReferrer]] / 10000)
-adminAmount = payment - refAmount
+administrativeAllocation = payment - refAmount
 ```
 
 Without a direct referrer, `refAmount = 0`. The referrer's active plan at payment time applies to registration and upgrade payments. Later plan changes never recalculate already processed payments. Admin funds must exclude `pendingWithdrawals` liabilities.
 
 ## Authority and Verify integration
 
-Owner controls include prices, percentages, admin wallet, and Verify connection. Prices must remain strictly ordered 2 < 5 < 10. When Verify is connected and Referral is an approved minter, initial registration issues a certificate with origin type 5, origin ID 0, and empty URI. Upgrade certificate issuance is not defined.
+Owner controls include prices, percentages, admin wallet, and Verify connection. Prices must remain strictly ordered 2 < 5 < 10. When Verify is connected and Referral is authorized, initial registration calls `certifyFromContract` with `ORIGIN_REFERRAL`, `originId = uint256(uint160(user))`, and the registering `user` as the certified purchaser. This records certification in the registry without minting a second NFT. Upgrades do not create a new certification.
 
-See [public referral examples](/docs/referral). Test ETH prices reported in the specification are not production prices. Validate exact amount enforcement, unauthorized reconfiguration, rejected receiver claims, and reentrancy before deployment.
+See [public referral examples](/docs/referral). Validate exact amount enforcement, unauthorized reconfiguration, rejected receiver claims, and reentrancy before deployment.

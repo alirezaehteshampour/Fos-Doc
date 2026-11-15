@@ -56,16 +56,16 @@ Paid mints fund the configured pool contribution and admin fee. Eligible mint re
 ## 6. Fees, Gas, and Finality
 
 *   **Blockchain Finality:** Confirmed transactions cannot be reversed by the interface. The seven-day pool-contribution recovery described below is a separate contract action; applicable mandatory consumer rights are not waived by this statement.
-*   **Gas Fees:** Users are solely responsible for all blockchain gas fees.
+*   **Gas Fees:** Users are solely responsible for all blockchain gas fees. Network fees pay for transaction execution and are not returned by the contract, including when a transaction fails.
 
-> **Completion and recovery:** The final configured position closes its cycle and commits to a future drand beacon; the next cycle opens immediately. Anyone may finalize the closed cycle with the eligible signature, paying gas. After seven days, a closed and unfinalized cycle is eligible for `refundRound`. This returns each position's contribution to its recorded purchaser, including free-position contributions; admin fees and gas are excluded. Failed transfers become deferred claims. A finalized cycle cannot be refunded, and a refunded cycle cannot be finalized. Costs and completion times vary.
+> **Completion and recovery:** The final configured position closes its cycle and commits to a future drand beacon; the next cycle opens immediately. Anyone may finalize the closed cycle with the eligible signature, paying gas. Once at least 604,800 seconds (seven days) have elapsed since closure, anyone may call `refundRound` for a closed, unfinalized cycle. This requires an explicit transaction with caller-paid gas through an explorer or independent client; the supplied app has no dedicated refund button. This returns each position's contribution to its recorded purchaser, including free-position contributions; admin fees and gas are excluded. Failed transfers become deferred claims. A finalized cycle cannot be refunded, and a refunded cycle cannot be finalized. Finalization and refund are mutually exclusive terminal states: if both compete, the first valid terminal transition confirmed on-chain determines the outcome. Costs and completion times vary.
 
 ---
 
 ## 7. Affiliate / Referral Program
 
 *   Participation is **optional**.
-*   Plans are nominally $2/$5/$10, payable at configured ETH prices. The direct referrer’s current plan sets a 50%/60%/82% share of registration and upgrade payments. Upgrades pay the configured price difference and keep the original referrer. Direct payments are attempted; deferred balances use `claim()`.
+*   Plans are nominally $2/$5/$10, payable at configured ETH prices. These are nominal labels, not ETH conversion quotes. The direct referrer’s current plan sets a 50%/60%/82% share of registration and upgrade payments, leaving a 50%/40%/18% administrative allocation, or 100% without a referrer. The administrative allocation is distinct from its configured receiving wallet. Upgrades pay the configured price difference and keep the original referrer. Direct payments are attempted; deferred balances use `claim()`.
 *   Referral payments do not establish an employment relationship or guarantee income.
 *   Users are solely responsible for any applicable tax obligations.
 
@@ -110,10 +110,10 @@ To the maximum extent permitted by law, the Fos Team's total liability shall not
 
 ## 12. Refund & Claim Policy
 
-**ALL SALES ARE FINAL.** Due to the immutable nature of blockchain transactions, payments cannot be reversed.
+Confirmed transactions cannot be reversed by the interface. Contract-defined pool-contribution recovery under Section 6 remains available when its conditions are met. Nothing in these Terms excludes or waives mandatory consumer rights or remedies under applicable law.
 
-*   **Waiver of Withdrawal Rights:** By initiating a Mint transaction, you waive your right of withdrawal under applicable consumer protection laws.
-*   **Gas Fees:** Non-refundable, even if transactions fail.
+*   **Mandatory Rights:** Any applicable statutory withdrawal, refund, or other mandatory rights remain subject to applicable law; initiating a mint does not create a blanket waiver. Any consumer-law waiver requires its own valid legal basis and consent process.
+*   **Contract Recovery:** `refundRound` returns each position’s pool contribution, including system-funded free-position contributions, to its recorded purchaser. Admin fees and gas are excluded from this contract recovery. Failed transfers become deferred balances collectible with `claim()`.
 *   **Cycle Allocations:** Direct transfer is attempted after promotional distribution processing. Rejected transfers become `pendingWithdrawals` and can be collected with `claim()`.
 *   **Campaign Allocations:** Follow separately published campaign terms and verified funding/deployment; the new core specification does not establish an active campaign.
 

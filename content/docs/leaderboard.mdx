@@ -5,16 +5,21 @@ description: Recognition scoring and separation from referral plans and collecti
 
 # Leaderboard
 
-The FOS product scoring design recognizes valid direct referral registrations (+1), Buddy purchases (+2), Samurai purchases (+4), and Noble purchases (+6).
+The FOS product scoring design recognizes valid direct referral registrations (+1), Buddy mints (+2), Samurai mints (+4), and Noble mints (+6), including gas-only mints.
 
 | Action | Points |
 | :--- | ---: |
 | Valid direct referral registration | +1 |
-| Buddy purchase (nominal $3) | +2 |
-| Samurai purchase (nominal $13) | +4 |
-| Noble purchase (nominal $25) | +6 |
+| Referral upgrade | 0 |
+| Buddy mint, paid or gas-only | +2 |
+| Samurai mint, paid or gas-only | +4 |
+| Noble mint, paid or gas-only | +6 |
 
-The current contract summary describes `referralCount` and `purchaseCount[user][type]`. It does not establish the final leaderboard indexer, daily/weekly ranking API, tie-breaking implementation, points for upgrades, or the scoring treatment of free positions. Check the final application policy rather than inferring those rules from the counters.
+These are application/indexer scoring rules, not an on-chain global ranking. Count each successful mint once, including configured gas-only positions, and each valid direct registration once for its direct referrer. Referral upgrades add zero points. Use UTC boundaries for daily and weekly activity periods; publish the exact weekly cutoff and campaign snapshot rules before settlement.
+
+The contract summary describes `referralCount` and `purchaseCount[user][type]`. These counters alone do not establish a ranking API, time-window attribution, tie-breaking, or campaign eligibility. The application/indexer must apply the scoring rules consistently to confirmed activity and avoid duplicate counting.
+
+Campaign eligibility, snapshots, tie-breaks and funded allocations follow separately published campaign rules. Points do not guarantee an allocation.
 
 ## Separate mechanisms
 

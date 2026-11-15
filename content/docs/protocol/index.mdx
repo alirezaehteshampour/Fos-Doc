@@ -14,9 +14,9 @@ FOS offers **Fos Digital Collectibles** with protocol-defined **promotional dist
 | FOSNFT | Mint collectibles, retain admin fees, and fund free positions |
 | ProcessorV2 | Store cycles, verify beacon signatures, select records, and process allocations or eligible refunds |
 | Referral | Register users, maintain their fixed direct referrer, and process plans and upgrades |
-| Verify | Issue separate ERC-721 authenticity certificates and expose their current status |
+| Verify | Record authenticity without a second NFT in current FOSNFT and Referral integrations |
 
-The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
+The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 
 ## Collection accounting
 
@@ -28,7 +28,7 @@ The reported reference configuration has **20 positions**, **17 selected mint re
 
 Dollar labels are product examples. Contract payments, contributions, allocations, and refunds use native ETH at the configured prices, with integer rounding. Read the selected cycle's settings before signing.
 
-In the reported configuration, positions 5 and 10 are gas-only in every cycle, funded from FOSNFT reserves. The first five positions have double weight. Each selected record is removed with all its entries; distinct mint records owned by the same wallet can receive separate allocations.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle. The first 100 mint records have two selection entries each; the other 400 have one, creating 600 weighted entries. After a record is selected, all copies of that record are removed. Each record can be selected once, while different records belonging to one wallet can receive separate allocations. Double weight does not guarantee selection or exactly double the final inclusion probability.
 
 The first selected record receives 50% of the pool, six receive 5% each, and ten receive 2% each. Rounding residue goes to the primary recipient. Failed direct transfers remain owed through `pendingWithdrawals` and `claim()`.
 
@@ -38,13 +38,15 @@ The final mint closes the cycle and commits to a future drand beacon 20 rounds a
 
 ## Referral plans
 
-| Referrer's active plan | Direct-referral payment share | Admin share |
+| Referrer's active plan | Direct-referral payment share | Administrative allocation |
 | :--- | ---: | ---: |
 | $2 | 50% | 50% |
 | $5 | 60% | 40% |
 | $10 | 82% | 18% |
 
-The referrer's own plan at payment time sets the percentage for registration and upgrades. The buyer's selected plan determines the payment amount. Without a referrer, the admin receives the full payment. Upgrades 2→5, 2→10, and 5→10 pay the current configured price difference and keep the original referrer. Referral plans do not alter collectible selection weights.
+The referrer's own plan at payment time sets the percentage for registration and upgrades. The buyer's selected plan determines the payment amount. Without a direct referrer, 100% of the payment is the administrative allocation. This does not mean the complete allocation is transferred to one wallet. Upgrades 2→5, 2→10, and 5→10 pay the current configured price difference and keep the original referrer. Referral plans do not alter collectible selection weights.
+
+The administrative allocation varies with the direct referrer’s active nominal $2, $5 or $10 plan: 50%, 40% or 18% of the payment, respectively, or 100% without a direct referrer. These are the amounts remaining after the direct-referral commission, not a statement that the complete allocation is transferred to one wallet. Campaign funding is limited to genuinely available funds after reserved contributions and liabilities.
 
 ## References
 

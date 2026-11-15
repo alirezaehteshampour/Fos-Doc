@@ -5,19 +5,19 @@ description: Collectibles, direct referrals, and verifiable promotional distribu
 
 # About FOS
 
-FOS combines Fos Digital Collectibles, single-level referral plans, and a separate authenticity-certificate registry on **Robinhood Chain**. Its ProcessorV2 uses public **drand evmnet** signatures verified on-chain for promotional distributions.
+FOS combines Fos Digital Collectibles, single-level referral plans, and a separate authenticity registry on **Robinhood Chain**. Its ProcessorV2 uses public **drand evmnet** signatures verified on-chain for promotional distributions.
 
 ## Product features
 
 - Independent Buddy, Samurai, and Noble collection cycles.
-- Zero-purchase-value positions 5 and 10 in every reported reference cycle, funded by FOSNFT; users pay gas.
-- Double weight for the first five positions and selection without replacement at mint-record level.
+- Zero-purchase-value positions 10, 100, 200, 300 and 400 in every collection cycle, funded by FOSNFT; users pay gas.
+- Double weight for the first 100 positions and selection without replacement at mint-record level.
 - Permissionless finalization after the committed future beacon becomes eligible.
 - Seven-day pool-contribution recovery for closed, unfinalized cycles.
 - Independent $2/$5/$10 referral plans, with percentages set by the direct referrer's active plan.
-- Optional Verify ERC-721 certificates with active/revoked status.
+- Optional Verify authenticity records through `certifyFromContract`, without minting a second NFT; record existence and current validity are separate.
 
-The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
+The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 
 ## Transparency and authority
 

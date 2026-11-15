@@ -11,9 +11,9 @@ FOS offers **Fos Digital Collectibles** with protocol-defined **promotional dist
 | FOSNFT | Mint collectibles, retain admin fees, and fund free positions |
 | ProcessorV2 | Store cycles, verify beacon signatures, select records, and process allocations or eligible refunds |
 | Referral | Register users, maintain their fixed direct referrer, and process plans and upgrades |
-| Verify | Issue separate ERC-721 authenticity certificates and expose their current status |
+| Verify | Record authenticity without a second NFT in current FOSNFT and Referral integrations |
 
-The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
+The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 
 ## Collection accounting
 
@@ -25,7 +25,7 @@ The reported reference configuration has **20 positions**, **17 selected mint re
 
 Dollar labels are product examples. Contract payments, contributions, allocations, and refunds use native ETH at the configured prices, with integer rounding. Read the selected cycle's settings before signing.
 
-In the reported configuration, positions 5 and 10 are gas-only in every cycle, funded from FOSNFT reserves. The first five positions have double weight. Each selected record is removed with all its entries; distinct mint records owned by the same wallet can receive separate allocations.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle. The first 100 mint records have two selection entries each; the other 400 have one, creating 600 weighted entries. After a record is selected, all copies of that record are removed. Each record can be selected once, while different records belonging to one wallet can receive separate allocations. Double weight does not guarantee selection or exactly double the final inclusion probability.
 
 The first selected record receives 50% of the pool, six receive 5% each, and ten receive 2% each. Rounding residue goes to the primary recipient. Failed direct transfers remain owed through `pendingWithdrawals` and `claim()`.
 
@@ -35,13 +35,15 @@ The final mint closes the cycle and commits to a future drand beacon 20 rounds a
 
 ## Referral plans
 
-| Referrer's active plan | Direct-referral payment share | Admin share |
+| Referrer's active plan | Direct-referral payment share | Administrative allocation |
 | :--- | ---: | ---: |
 | $2 | 50% | 50% |
 | $5 | 60% | 40% |
 | $10 | 82% | 18% |
 
-The referrer's own plan at payment time sets the percentage for registration and upgrades. The buyer's selected plan determines the payment amount. Without a referrer, the admin receives the full payment. Upgrades 2→5, 2→10, and 5→10 pay the current configured price difference and keep the original referrer. Referral plans do not alter collectible selection weights.
+The referrer's own plan at payment time sets the percentage for registration and upgrades. The buyer's selected plan determines the payment amount. Without a direct referrer, 100% of the payment is the administrative allocation. This does not mean the complete allocation is transferred to one wallet. Upgrades 2→5, 2→10, and 5→10 pay the current configured price difference and keep the original referrer. Referral plans do not alter collectible selection weights.
+
+The administrative allocation varies with the direct referrer’s active nominal $2, $5 or $10 plan: 50%, 40% or 18% of the payment, respectively, or 100% without a direct referrer. These are the amounts remaining after the direct-referral commission, not a statement that the complete allocation is transferred to one wallet. Campaign funding is limited to genuinely available funds after reserved contributions and liabilities.
 
 ## References
 
@@ -97,9 +99,9 @@ Distinguish active-cycle minting from closed cycles awaiting their committed bea
 
 ## Minting and configuration
 
-Call `buyAndMint(collectionType, tokenURI)` on FOSNFT on Robinhood Chain using the verified ABI. Only FOSNFT may register the resulting mint record and matching pool contribution in ProcessorV2. Verify can issue a separate authenticity certificate when connected and authorized.
+Call `buyAndMint(collectionType, tokenURI)` on FOSNFT on Robinhood Chain using the verified ABI. Only FOSNFT may register the resulting mint record and matching pool contribution in ProcessorV2. The current FOSNFT and Referral integrations record authenticity through `certifyFromContract` without minting a second NFT. FOSNFT submits `ORIGIN_LOTTERY`, its token ID and the purchaser. Initial Referral registration submits `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification in this path. Verify is a separate registry; its manual-issuance capabilities, read interfaces and revocation permissions must be checked against the verified registry ABI separately from these integration calls. Record existence does not establish current validity.
 
-The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
+The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 
 ## Prices and accounting
 
@@ -120,11 +122,9 @@ Admin fees remain in FOSNFT. The configured pool contribution goes to ProcessorV
 
 ## Free positions in every cycle
 
-Positions **5 and 10** in the reported configuration are free to the purchaser in **every cycle of Buddy, Samurai, and Noble**. The purchaser sends zero purchase value and pays network gas. FOSNFT supplies the full configured pool contribution from its own balance. Position 5 also has double selection weight; position 10 has ordinary weight.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
 
-If FOSNFT cannot fund the next free position, that mint fails. Paying the ordinary purchase price does not bypass a free position. That collection cycle cannot advance past the position until FOSNFT receives enough ETH. The first four paid mints do not generate enough admin fees to fund position 5, so a new cycle needs a carried reserve.
-
-The contract's withdrawable amount protects remaining free positions in currently active cycles, not all future cycles. Operations must also leave a reserve for several upcoming cycles across all three collections. Funding FOSNFT resolves a free-position shortage; funding the keeper wallet serves a separate purpose.
+Keep enough FOSNFT funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
 
 ## Beacon commitment and cycle lifecycle
 
@@ -147,7 +147,7 @@ pick i     = keccak256(seed, i) mod remainingPoolSize
 
 These formulas describe the selection sequence, not a complete ABI or byte-encoding specification. Exact encodings, integer types, pool ordering, and removal order must match verified ProcessorV2 code when independently reproducing a result. Use the contract's public `selectWinners` function with its verified ABI where appropriate. The FOS hash of the signature must not be replaced by an API field without checking the contract's exact hash rule.
 
-The first five positions each contribute two selection entries; the remaining positions contribute one. A 20-position reference cycle therefore begins with **25 weighted entries**. After a record is selected, all its entries are removed. Each mint record can be selected at most once per cycle. One wallet can receive multiple allocations through different records. Double weight describes relative selection weight, not a guaranteed allocation or an exact doubling of final inclusion probability.
+The first 100 mint records have two selection entries each; the other 400 have one, creating 600 weighted entries. After a record is selected, all copies of that record are removed. Each record can be selected once, while different records belonging to one wallet can receive separate allocations. Double weight does not guarantee selection or exactly double the final inclusion probability.
 
 ## Allocations and claims
 
@@ -157,7 +157,7 @@ The first five positions each contribute two selection entries; the remaining po
 | Next six | 6 | 30% | 5% |
 | Next ten | 10 | 20% | 2% |
 
-These are the reported group settings. Payments are attempted directly. Failed transfers are recorded in `pendingWithdrawals` and can be collected through `claim()`. A failed direct transfer does not erase the liability.
+These are the protocol allocation groups; read the selected cycle’s stored settings before signing. Payments are attempted directly. Failed transfers are recorded in `pendingWithdrawals` and can be collected through `claim()`. A failed direct transfer does not erase the liability.
 
 ## Who completes a closed cycle?
 
@@ -192,13 +192,13 @@ Referral is independent of NFT purchases and cycle allocations. Each wallet regi
 
 ## Plans and payment splits
 
-| Referrer's active plan | Share of a direct referral's payment | Admin share |
+| Referrer's active plan | Share of a direct referral's payment | Administrative allocation |
 | :--- | ---: | ---: |
 | $2 plan | 50% | 50% |
 | $5 plan | 60% | 40% |
 | $10 plan | 82% | 18% |
 
-The **referrer's own active plan at payment time** determines the split, for both registration and upgrades. The buyer's plan determines the payment amount, not the commission percentage. Without a referrer, 100% goes to the admin. Dollar labels are nominal plan names; exact payment is the configured ETH price.
+The **referrer's own active plan at payment time** determines the split, for both registration and upgrades. The buyer's plan determines the payment amount, not the commission percentage. Without a referrer, 100% is the administrative allocation. This allocation is an accounting share, the amount remaining after the direct-referral commission; it does not mean the complete allocation is transferred to one wallet. Dollar labels are nominal plan names, not ETH conversion quotes; exact payment is the configured ETH price.
 
 ## Register and share
 
@@ -212,14 +212,14 @@ Registered users may call `upgrade(uint256 newTier)` to move 2→5, 2→10, or 5
 cost = tierPrice[newTier] - tierPrice[oldTier]
 ```
 
-Read `getUpgradeCost` and the current prices before submitting. Nominal differences are $3, $8, and $5 respectively; actual payment uses the current configured ETH difference. The upgrade is split with the **same original direct referrer**. Without one, the full upgrade payment goes to the admin.
+Read `getUpgradeCost` and the current prices before submitting. Nominal differences are $3, $8, and $5 respectively; actual payment uses the current configured ETH difference. The upgrade is split with the **same original direct referrer**. Without one, the full upgrade payment is the administrative allocation.
 
 ## Example
 
 1. A has the $2 plan. B registers through A with the $2 plan. A receives 50% of that payment, nominally $1.
 2. A upgrades to the $10 plan.
 3. B later upgrades from $2 to $5 and pays the nominal $3 difference.
-4. A now receives 82% of that difference, nominally $2.46; the admin receives $0.54.
+4. A receives a nominal $2.46 direct-referral commission and the remaining $0.54 is the administrative allocation.
 
 If A had stayed on the $2 plan, even a $10 registration by B would use A's 50% rate. A's upgrade changes only subsequent payments; previous payments are never recalculated.
 
@@ -235,7 +235,7 @@ The contract attempts direct ETH payment to the referrer. If that transfer fails
 
 The owner can change plan prices, commission basis points, the admin wallet, and the Verify connection. Price ordering must remain `price(2) < price(5) < price(10)`. Initial documented rates are 5000, 6000, and 8200 basis points out of 10000. Read current settings rather than assuming those values are globally immutable.
 
-Reported test prices of 0.0000002, 0.0000005, and 0.000001 ETH are test settings, not production USD conversion rates. Referral participation and any tax obligations remain the user's responsibility. Payments depend on actual direct-referral activity and do not guarantee income.
+Campaign funding is limited to genuinely available funds after reserved contributions and liabilities. Referral activity and commissions are not guaranteed. Referral participation and any tax obligations remain the user's responsibility. Payments depend on actual direct-referral activity and do not guarantee income.
 
 See [Referral Contract](/docs/technical/referral-contract) and [Verify](/docs/technical/verification-contract).
 
@@ -266,16 +266,21 @@ See [Leaderboard](/docs/leaderboard), [Campaigns](/docs/campaigns), [campaign de
 
 # Leaderboard
 
-The FOS product scoring design recognizes valid direct referral registrations (+1), Buddy purchases (+2), Samurai purchases (+4), and Noble purchases (+6).
+The FOS product scoring design recognizes valid direct referral registrations (+1), Buddy mints (+2), Samurai mints (+4), and Noble mints (+6), including gas-only mints.
 
 | Action | Points |
 | :--- | ---: |
 | Valid direct referral registration | +1 |
-| Buddy purchase (nominal $3) | +2 |
-| Samurai purchase (nominal $13) | +4 |
-| Noble purchase (nominal $25) | +6 |
+| Referral upgrade | 0 |
+| Buddy mint, paid or gas-only | +2 |
+| Samurai mint, paid or gas-only | +4 |
+| Noble mint, paid or gas-only | +6 |
 
-The current contract summary describes `referralCount` and `purchaseCount[user][type]`. It does not establish the final leaderboard indexer, daily/weekly ranking API, tie-breaking implementation, points for upgrades, or the scoring treatment of free positions. Check the final application policy rather than inferring those rules from the counters.
+These are application/indexer scoring rules, not an on-chain global ranking. Count each successful mint once, including configured gas-only positions, and each valid direct registration once for its direct referrer. Referral upgrades add zero points. Use UTC boundaries for daily and weekly activity periods; publish the exact weekly cutoff and campaign snapshot rules before settlement.
+
+The contract summary describes `referralCount` and `purchaseCount[user][type]`. These counters alone do not establish a ranking API, time-window attribution, tie-breaking, or campaign eligibility. The application/indexer must apply the scoring rules consistently to confirmed activity and avoid duplicate counting.
+
+Campaign eligibility, snapshots, tie-breaks and funded allocations follow separately published campaign rules. Points do not guarantee an allocation.
 
 ## Separate mechanisms
 

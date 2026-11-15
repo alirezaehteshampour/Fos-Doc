@@ -20,15 +20,15 @@ description: Verifiable commitments, completion visibility, payment evidence, an
 
 ## User journey and failure visibility
 
-The final mint closes its cycle, records a future beacon, and immediately opens the next cycle. Allocation processing follows a separate eligible finalization. Show these stages separately. The first five positions are double-weighted in the reported configuration, and each mint record is selected at most once. One wallet can have multiple selected records.
+The final mint closes its cycle, records a future beacon, and immediately opens the next cycle. Allocation processing follows a separate eligible finalization. Show these stages separately. The first 100 positions are double-weighted under the protocol specification, and each mint record is selected at most once. One wallet can have multiple selected records.
 
-Make the zero purchase value and gas cost of positions 5 and 10 clear in every reference cycle. If FOSNFT cannot fund a free contribution, disclose the funding block rather than inviting an ordinary paid mint. A keeper gas shortage affects automatic submission and can be covered by another caller; it does not fund free positions.
+Make the zero purchase value and gas cost of positions 10, 100, 200, 300 and 400 clear in every collection cycle. If FOSNFT cannot fund a free contribution, disclose the funding block rather than inviting an ordinary paid mint. A keeper gas shortage affects automatic submission and can be covered by another caller; it does not fund free positions.
 
 Show the seven-day refund eligibility and terminal state. A refund returns each position's contribution, not its admin fee or gas. Failed direct transfers remain visible as claimable liabilities. Finalized and refunded cycles are mutually exclusive.
 
 ## Measure actual reliability
 
-Measure closure-to-beacon, beacon-to-finalization, caller type, gas usage, transfer outcomes, deferred claims, and refunds with a stated observation window and sample size. Distinguish unavailable beacon data, RPC failures, reserve shortages, insufficient sender gas, and rejected recipient transfers. Usability claims need task completion data or a documented study. Supplied operational observations are not independently reproduced performance measurements.
+Measure closure-to-beacon, beacon-to-finalization, caller type, gas usage, transfer outcomes, deferred claims, and refunds with a stated observation window and sample size. Distinguish unavailable beacon data, RPC failures, reserve shortages, insufficient sender gas, and rejected recipient transfers. Usability claims need task completion data or a documented study.
 
 ## Sources
 

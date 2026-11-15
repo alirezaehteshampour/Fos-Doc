@@ -1,6 +1,6 @@
 ---
 title: Collection Economics
-description: Per-mint splits, 20-position reference accounting, recurring free positions, and reserves
+description: Per-mint splits, 500-position cycle accounting, recurring free positions, and reserves
 ---
 
 import ChartRegistry from '@/components/charts/chart-registry'
@@ -32,19 +32,19 @@ Dollar labels are product examples. Contract payments, contributions, allocation
 
 Pool contribution percentages describe payment accounting, not an individual financial return. Network gas, operations, and keeper submission costs are separate.
 
-## Reported reference configuration
+## Protocol cycle accounting
 
-The reported reference configuration has **20 positions**, **17 selected mint records**, **double weight for positions 1–5**, and **zero purchase value at positions 5 and 10** in every cycle of each collection. Capacity, recipient group counts and percentages, contribution per position, and weighted positions are stored for each cycle. Read that cycle's actual on-chain settings; do not assume a universal capacity or apply these reference amounts to a differently configured deployment.
+The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 
-With two free positions, 18 purchasers fund ordinary mint payments. FOSNFT contributes the full pool amount for the two free positions. The following nominal-price example applies the reported 20-position structure to the product labels; it is not a measured test ETH balance or production price quote.
+A 500-position cycle contains 495 paid positions and five gas-only positions, or 1% of positions. At the nominal product labels, the following accounting illustration excludes gas, operating costs and integer rounding. It does not quote a live ETH price or promise USD value.
 
-| Collection | 18 paid purchases | Admin fees | Two free contributions | Reserve consumed | 20-position pool |
+| Collection | Paid inflow | Admin fees | Free funding | Net reserve increase | Cycle pool |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Buddy | $54.00 | $2.70 | $5.70 | $3.00 | $57.00 |
-| Samurai | $234.00 | $7.02 | $25.22 | $18.20 | $252.20 |
-| Noble | $450.00 | $9.00 | $49.00 | $40.00 | $490.00 |
+| Buddy | $1,485.00 | $74.25 | $14.25 | $60.00 | $1,425.00 |
+| Samurai | $6,435.00 | $193.05 | $63.05 | $130.00 | $6,305.00 |
+| Noble | $12,375.00 | $247.50 | $122.50 | $125.00 | $12,250.00 |
 
-**Buyer purchase inflow + reserve consumed = cycle pool.** Here the admin fees alone cannot pay for the two free contributions. The reserve consumed is the amount by which those contributions exceed retained fees, before operating and gas costs.
+Paid inflow = cycle pool + net reserve increase. A positive full-cycle net reserve increase does not guarantee enough cash at the next free position. FOSNFT must hold the required contribution when each free position is reached. Existing liabilities, reserve protection, gas and operating needs remain separate.
 
 For a cycle with capacity `N`, `F` free positions, configured price `P`, and admin fraction `a`, before integer rounding:
 
@@ -53,20 +53,16 @@ paidInflow       = (N - F) * P
 adminFees        = (N - F) * P * a
 freeFunding      = F * P * (1 - a)
 cyclePool        = N * P * (1 - a)
-netReserveChange = adminFees - freeFunding
+netReserveIncrease = adminFees - freeFunding
 ```
 
 A negative reserve change requires carried funding or top-ups. Read each cycle's stored contribution and actual ETH prices rather than inferring them from a dollar label.
 
 ## Recurring free positions and liquidity
 
-Positions **5 and 10** in the reported configuration are free to the purchaser in **every cycle of Buddy, Samurai, and Noble**. The purchaser sends zero purchase value and pays network gas. FOSNFT supplies the full configured pool contribution from its own balance. Position 5 also has double selection weight; position 10 has ordinary weight.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
 
-If FOSNFT cannot fund the next free position, that mint fails. Paying the ordinary purchase price does not bypass a free position. That collection cycle cannot advance past the position until FOSNFT receives enough ETH. The first four paid mints do not generate enough admin fees to fund position 5, so a new cycle needs a carried reserve.
-
-The contract's withdrawable amount protects remaining free positions in currently active cycles, not all future cycles. Operations must also leave a reserve for several upcoming cycles across all three collections. Funding FOSNFT resolves a free-position shortage; funding the keeper wallet serves a separate purpose.
-
-The reported Buddy test amounts are 0.00000018 ETH in paid-position admin fees and 0.00000038 ETH in free contributions per cycle, consuming 0.00000020 ETH of reserve. These test amounts are separate from the nominal table. Actual reserves, top-ups, and withdrawal capacity require current on-chain readings.
+Keep enough FOSNFT funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
 
 ## Refund accounting
 
@@ -74,6 +70,8 @@ After eligible seven-day recovery, each position's recorded purchaser receives i
 
 ## Independent referral accounting
 
-The direct referrer's active $2/$5/$10 plan determines 50%/60%/82% of a registration or upgrade payment. Upgrade cost is the current configured price difference; the original referrer remains fixed. Without a referrer, the admin receives 100%. These payments do not change collectible weights or fund an individual's cycle position.
+The direct referrer's active $2/$5/$10 plan determines 50%/60%/82% of a registration or upgrade payment. Upgrade cost is the current configured price difference; the original referrer remains fixed. Without a direct referrer, 100% is the administrative allocation. The administrative allocation is the amount remaining after the direct-referral commission, not a statement that it is all transferred to one wallet. These payments do not change collectible weights or fund an individual's cycle position.
+
+The administrative allocation varies with the direct referrer’s active nominal $2, $5 or $10 plan: 50%, 40% or 18% of the payment, respectively, or 100% without a direct referrer. These are the amounts remaining after the direct-referral commission, not a statement that the complete allocation is transferred to one wallet. Campaign funding is limited to genuinely available funds after reserved contributions and liabilities.
 
 Campaign funding must use genuinely available admin funds after user liabilities and appropriate current/future reserve budgets. It cannot consume ProcessorV2 pools. See [operations](/docs/technical/operations).

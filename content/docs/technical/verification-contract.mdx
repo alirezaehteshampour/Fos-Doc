@@ -1,11 +1,11 @@
 ---
-title: Verify Authenticity Certificates
-description: ERC-721 origin certificates, current validity, and revocation
+title: Verify Authenticity Registry
+description: Origin certification, registry reads, manual issuance, and revocation
 ---
 
 # Verify Contract
 
-Verify issues a separate ERC-721 certificate for supported official events. It does not hold allocation pools, run referrals, pay allocations, or perform recipient selection.
+Verify records authenticity and origin certifications for supported official events. FOSNFT and Referral call `certifyFromContract` without minting a second NFT. Verify does not hold allocation pools, run referrals, pay allocations, or perform recipient selection.
 
 ## Origins
 
@@ -17,41 +17,62 @@ Verify issues a separate ERC-721 certificate for supported official events. It d
 | 4 | `ORIGIN_ADMIN` | Manual admin issuance |
 | 5 | `ORIGIN_REFERRAL` | Initial referral registration |
 
-Owner may define or enable/disable origin types using `setOriginType`.
+Origin configuration and source authorization must follow the verified registry ABI and deployed permissions.
 
-## Issuance and authorization
+## Contract certification
 
-- `adminMint(to, originTypeId, originId, uri)` is limited to owner or `adminWallet`.
-- `mintFromContract(to, originTypeId, originId, uri)` requires `approvedMinters[msg.sender] == true`.
-- Owner authorizes a source with `setApprovedMinter`; the source sets its Verify connection with `setVerifyContract` under its own access controls.
-- Ordinary wallets cannot directly mint certificates.
+Connected and authorized source contracts call `certifyFromContract`. Use the verified registry ABI for its complete parameter types and ordering; the values below describe the certification data, not a full function signature.
 
-FOSNFT's connected mint path issues origin type 2, `originId = fosTokenId`, and the supplied URI. Referral's connected registration path issues origin type 5, origin ID 0, and empty URI. The specification does not issue a new certificate on referral upgrade. ProcessorV2 has no direct Verify integration in the supplied design.
+| Source event | Origin | Origin ID | Certified purchaser |
+| :--- | :--- | :--- | :--- |
+| FOSNFT mint | `ORIGIN_LOTTERY` (2) | FOSNFT `tokenId` | Purchaser recorded for that mint |
+| Initial Referral registration | `ORIGIN_REFERRAL` (5) | `uint256(uint160(user))` | Registering `user` |
 
-## Records
+Referral upgrades do not create a new certification. ProcessorV2 has no direct Verify integration in the supplied design. A registry record does not establish a second token or a guarantee of an allocation.
 
-Token IDs begin at 1 and increase. `getNftInfo` exposes the record; `totalMinted` gives the issuance count.
+## Manual issuance
 
-| Field | Meaning |
+Manual administrative issuance is separate from the FOSNFT and Referral certification paths. Use only the manual issuance capability, caller permissions, and arguments established by the verified registry ABI. If that manual path supports issuing a separate NFT, that token behavior applies only to manual issuance; it must not be inferred for `certifyFromContract`. No manual issuance signature is specified here.
+
+## Registry reads
+
+Read the registry's origin, source contract, source identifier, certified purchaser, existence, and current validity using the capabilities exposed by the verified registry ABI. Exact accessor names, parameter types, return layouts, and status encodings must be confirmed against that ABI. A recorded purchaser identifies the certified event participant; it does not establish current ERC-721 ownership. Read FOSNFT ownership separately when a current holder is needed.
+
+Record existence and current validity are distinct. A record may remain present after revocation, so an existence-only check must not be presented as proof of active certification. Do not infer a verification result from a wallet address or token ID alone.
+
+## Revocation
+
+Revocation is a separate registry capability restricted to the authority established by the verified registry ABI and deployed permissions. Confirm its callable interface and validity semantics before integration; no revoke signature or reason-code format is specified here. Revocation concerns certification validity and must not be presented as burning or transferring the linked FOSNFT. Manual issuance permission alone does not establish revocation authority.
+
+## Registry ABI reference
+
+The following manual issuance, read, and revocation APIs are specified separately from contract certification. Confirm their availability, exact signatures, return layouts, permissions, and semantics against the verified registry ABI and deployed code before integration. Their inclusion here does not establish deployment verification or imply that these capabilities have been removed or changed.
+
+| Specified API | Specified capability, subject to ABI confirmation |
 | :--- | :--- |
-| `exists` | Record is registered |
-| `active` | Current validity flag |
-| `originType` | Origin category |
-| `originContract` | Source contract or issuing caller |
-| `originId` | Source event/asset identifier |
-| `minter` | Initial recipient of the Verify NFT |
-| `createdAt` | Issuance timestamp |
+| `adminMint(to, originTypeId, originId, uri)` | Manual issuance by the owner or `adminWallet`; separate from FOSNFT and Referral certification |
+| `getNftInfo` | Read the registered record and its origin information; confirm the returned fields and types |
+| `getStatus` | Read current validity: 0 `NOT_REGISTERED`, 1 `OFFICIAL_ACTIVE`, 2 `OFFICIAL_REVOKED` |
+| `isOfficial(tokenId)` | Check record existence only; may remain true for a revoked record and does not establish current validity |
+| `revoke(tokenId, reasonCode)` | Owner-only revocation, setting `active = false` while preserving the record and history |
 
-`minter` records the initial recipient and does not identify the current owner. Read ERC-721 ownership for the current holder. A certificate and its linked FOSNFT are separate tokens.
+The specified record fields are `exists`, `active`, `originType`, `originContract`, `originId`, `minter`, and `createdAt`; confirm their availability and layout in the verified ABI. Interpret the recorded participant separately from current ownership of any linked NFT.
 
-## Check current status
+Under the specified revocation semantics, revocation does not burn a manually issued NFT, transfer ownership, or erase the record or history. It does not burn or transfer the linked FOSNFT either. Manual issuance permission for `adminWallet` does not grant owner-only revocation authority. Use `getStatus` for current validity rather than relying on `isOfficial` alone. Any separate NFT issuance or ownership behavior described for `adminMint` applies only to that supported manual path, not to `certifyFromContract`.
 
-| Code | Status | Meaning |
-| ---: | :--- | :--- |
-| 0 | `NOT_REGISTERED` | No record |
-| 1 | `OFFICIAL_ACTIVE` | Official and currently active |
-| 2 | `OFFICIAL_REVOKED` | Officially issued but revoked |
+## Registry interface reference
 
-**`isOfficial(tokenId)` checks existence only. It may return true for a revoked token.** Interfaces must use `getStatus` to display current validity.
+The registry specification describes the following capabilities independently of the current integration calls. Confirm each signature, return encoding and permission against the verified deployed registry ABI before use. These references do not establish that a FOSNFT mint or Referral registration creates an ERC-721 certificate.
 
-Only owner may `revoke(tokenId, reasonCode)`. Revocation sets `active = false`; it does not burn the NFT, transfer ownership, or erase the record/history. Owner also manages approved minters, origins, admin wallet, and URI configuration. `adminWallet` can issue manual certificates but is not described as having owner-only revocation authority.
+| Capability | Registry specification |
+| :--- | :--- |
+| Manual issuance | `adminMint(to, originTypeId, originId, uri)`, restricted to owner or `adminWallet` |
+| Source authorization | Owner-managed `setApprovedMinter`; verify the authorization required by `certifyFromContract` |
+| Origin configuration | Owner-managed `setOriginType` |
+| Record reads | `getNftInfo` exposes certification information; confirm the lookup key and returned fields |
+| Issuance count | `totalMinted` describes NFT issuance where supported; it is not a count of integration certifications |
+| Current validity | `getStatus`: specified codes 0 (`NOT_REGISTERED`), 1 (`OFFICIAL_ACTIVE`), 2 (`OFFICIAL_REVOKED`); confirm deployed semantics |
+| Record existence | `isOfficial` checks existence; an existing revoked record does not establish current validity |
+| Revocation | Owner-only `revoke(tokenId, reasonCode)` in the registry specification; verify the deployed identifier and authority |
+
+For a separately issued manual ERC-721 certificate, the specification retains the token and ownership after revocation while changing its active status. Read ERC-721 ownership separately from the recorded initial recipient. Owner controls also include the admin wallet and URI configuration. Manual issuance permission alone does not grant owner-only revocation authority.

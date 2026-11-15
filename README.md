@@ -6,7 +6,7 @@ Professional documentation site for the FOS blockchain platform, built with [Fum
 
 ## Current project specification
 
-User-facing FOS contracts use **Robinhood Chain** (mainnet 4663; testnet 46630). **ProcessorV2** verifies **drand evmnet** signatures on-chain. The supplied reference configuration has 20 positions, recurring free positions 5 and 10, and double weight for the first five positions. Finalization is public; closed, unfinalized cycles become eligible for pool-contribution refunds after seven days. Actual stored cycle settings control execution. Referrals use $2/$5/$10 plans, 50%/60%/82% direct-referrer shares, and price-difference upgrades.
+User-facing FOS contracts use **Robinhood Chain** (mainnet 4663; testnet 46630). **ProcessorV2** verifies **drand evmnet** signatures on-chain. The protocol specification uses 500 mint positions, 17 selected mint records, recurring gas-only positions 10, 100, 200, 300 and 400, and double weight for positions 1–100 (600 weighted entries). Finalization is public; closed, unfinalized cycles become eligible for pool-contribution refunds after seven days. Actual stored cycle settings control execution. Referrals use $2/$5/$10 plans, 50%/60%/82% direct-referrer shares, and price-difference upgrades.
 
 The current PDF is `public/whitepaper.pdf`; its complete editable source is `whitepaper/whitepaper.tex`. The public whitepaper page offers only the current PDF. See [build instructions](whitepaper/README.md), [implementation summary](docs/specifications/processor-v2.md), and [operations](content/docs/technical/operations.mdx). This repository does not contain the deployed Solidity, keeper, or main transaction app.
 
