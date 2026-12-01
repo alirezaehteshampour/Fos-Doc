@@ -70,14 +70,19 @@ const post = body => exportsObject.POST({ json: async () => body });
     assert.equal(providerRequest.contents[0].role, 'user');
     assert.equal(providerRequest.contents[1].role, 'model');
     assert.equal(providerRequest.contents[2].parts[0].text, 'What about free positions?');
-    for (const term of ['drand evmnet', 'refundRound', '604,800', '500 mint positions', '17 selected mint records', '1–100', '10, 100, 200, 300 and 400', '600 weighted entries', '495 paid positions', 'certifyFromContract', 'without a second NFT', 'unpublished operational observations', 'Never claim live state inspection', 'FOSNFT', 'keeper']) {
+    for (const term of ['drand evmnet', 'refundRound', '604,800', '500 mint positions', '17 selected mint records', '1–100', '10, 100, 200, 300 and 400', '600 weighted entries', '495 paid positions', 'certifyFromContract', 'without a second NFT', 'unpublished operational observations', 'Never claim live state inspection', 'FOSNFTV3', 'ProcessorV3', 'ReferralV3', 'FOSPrize', 'keeper']) {
         assert.ok(providerRequest.config.systemInstruction.includes(term), term);
     }
     assert.ok(!/\b(VRF|CCIP|Chainlink)\b/i.test(providerRequest.config.systemInstruction));
     assert.ok(providerRequest.config.systemInstruction.includes(knowledge));
+    assert.ok(!/\b(?:ProcessorV2|FOSNFT|ReferralV2|90 seconds|3 minutes|planned growth campaign)\b/i.test(
+        providerRequest.config.systemInstruction,
+    ));
     const prompt = providerRequest.config.systemInstruction.split('CURRENT FOS REFERENCE:')[0];
     assert.ok(!/20 positions|first five|5 and 10|0\.0{3,}\d+/i.test(prompt));
-    for (const term of ['20-round beacon offset', '90 seconds', '3 minutes', '30 seconds', '604,800']) {
+    for (const term of ['round plus 100', '5 minutes', '8 seconds', '6.5 minutes', '7 minutes', '604,800',
+        '5,000-wallet start', '1/2/3', '2/4/6', 'point difference for the buyer only',
+        'dedicated pricing wallet', '25%–400%', 'Verify origin code 6']) {
         assert.ok(prompt.includes(term), term);
     }
     providerResult = { text: '   ' };

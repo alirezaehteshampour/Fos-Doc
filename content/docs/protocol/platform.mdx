@@ -7,26 +7,19 @@ description: Robinhood networks, drand evmnet, and native ETH accounting
 
 ## Networks
 
-FOSNFT, ProcessorV2, Referral, and Verify interactions use **Robinhood Chain**. ProcessorV2 verifies a public **drand evmnet** beacon signature on Robinhood. Signature delivery uses ordinary public data retrieval followed by an on-chain transaction.
+The FOS launch contracts use **Robinhood Chain**, chain ID **4663**. See the [contract overview](/docs/technical/smart-contracts) for addresses and Blockscout links.
 
-| Network | Chain ID | Native currency | Role |
-| :--- | ---: | :--- | :--- |
-| Robinhood Chain | 4663 | ETH | User-facing project network |
-| Robinhood Chain Testnet | 46630 | Test ETH | Separate testing environment |
-
-Network IDs and currency are corroborated by the [mainnet registry](https://github.com/ethereum-lists/chains/blob/master/_data/chains/eip155-4663.json) and [testnet registry](https://github.com/ethereum-lists/chains/blob/master/_data/chains/eip155-46630.json). Registry metadata does not verify a particular FOS deployment.
-
-- Mainnet RPC: `https://rpc.mainnet.chain.robinhood.com`
-- Mainnet explorer: [Robinhood Chain Blockscout](https://robinhoodchain.blockscout.com)
-- Testnet RPC: `https://rpc.testnet.chain.robinhood.com/rpc`
-- Testnet explorer: [Robinhood testnet explorer](https://explorer.testnet.chain.robinhood.com)
+- Chain ID: `4663`
+- Native currency: ETH
+- RPC: `https://rpc.mainnet.chain.robinhood.com`
+- Explorer: [Robinhood Chain Blockscout](https://robinhoodchain.blockscout.com)
 - Network documentation: [Robinhood Chain](https://docs.robinhood.com/chain)
 
-Confirm `eth_chainId` and contract addresses for the selected environment before signing.
+Confirm `eth_chainId` and the contract address before signing.
 
 ## Public randomness
 
-The supplied ProcessorV2 configuration uses drand evmnet, with a beacon every three seconds and a deployment-fixed BLS public key. Closure records a future beacon 20 rounds ahead. A keeper, user, or independent client retrieves that exact signature from public drand infrastructure and submits it for on-chain verification. A delivery service cannot substitute its own random value. See [mechanics](/docs/protocol/mechanics).
+The final mint closes the active cycle and immediately opens the next. A separate transaction finalizes the closed cycle. At closure, the cycle commits to the current drand round plus 100. With three-second beacons, finalization normally occurs about 5 minutes after closure. The keeper checks every 8 seconds. From 6.5 minutes after closure the app attempts finalization with a mint, and from 7 minutes it offers manual finalization when the exact signature is available. Anyone can submit the committed signature once the contract’s time and state checks pass. The contract verifies the BLS signature on-chain. A delivery service cannot substitute its own random value. See [mechanics](/docs/protocol/mechanics).
 
 ## ETH pricing and gas
 

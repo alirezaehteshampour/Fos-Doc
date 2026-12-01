@@ -5,12 +5,12 @@ description: Collectibles, direct referrals, and verifiable promotional distribu
 
 # About FOS
 
-FOS combines Fos Digital Collectibles, single-level referral plans, and a separate authenticity registry on **Robinhood Chain**. Its ProcessorV2 uses public **drand evmnet** signatures verified on-chain for promotional distributions.
+FOS combines Fos Digital Collectibles, single-level referral plans, and a separate authenticity registry on **Robinhood Chain**. Its `ProcessorV3` uses public **drand evmnet** signatures verified on-chain for promotional distributions.
 
 ## Product features
 
 - Independent Buddy, Samurai, and Noble collection cycles.
-- Zero-purchase-value positions 10, 100, 200, 300 and 400 in every collection cycle, funded by FOSNFT; users pay gas.
+- Zero-purchase-value positions 10, 100, 200, 300 and 400 in every collection cycle, funded by `FOSNFTV3`; users pay gas.
 - Double weight for the first 100 positions and selection without replacement at mint-record level.
 - Permissionless finalization after the committed future beacon becomes eligible.
 - Seven-day pool-contribution recovery for closed, unfinalized cycles.
@@ -21,6 +21,10 @@ The protocol cycle specification uses 500 mint positions, 17 selected mint recor
 
 ## Transparency and authority
 
-Users sign wallet transactions. Contracts hold funds under their accounting and permissions. Referral prices and rates are configurable, and Verify owner permissions include issuer management and revocation. ProcessorV2's beacon public key and refund delay are fixed at deployment. Stored cycle settings define each cycle's rules.
+Users sign wallet transactions. Contracts hold funds under their accounting and permissions. Verify owner permissions include issuer management and revocation. `ProcessorV3` fixes the beacon public key and refund delay at deployment. Stored settings define each cycle.
 
 Buying a collectible does not guarantee an allocation. Public verification improves inspectability but does not remove beacon availability, software, transaction, or key-management risks. See [mechanics](/docs/protocol/mechanics) and [security](/docs/technical/security).
+
+## ETH pricing
+
+The USD targets are $3/$13/$25 for Buddy, Samurai, and Noble and $2/$5/$10 for referral plans. A dedicated pricing wallet automatically updates the contract’s ETH prices based on the market price of ETH. The owner does not hold this pricing role. Each price can change at most once per day, by up to 10% per change, and must stay within 25% to 400% of its deployment-day ETH price. During the growth campaign, each price must also stay within 20% of its ETH price when the campaign started. The exact transaction amount is determined by the ETH price stored in the contract.

@@ -1,6 +1,6 @@
-# Review the current FOS documentation
+# Review captures
 
-Cloud production-build review dated November 13, 2026. The screenshots show the documentation mounted under `/document`, current drand mechanics, recurring free positions, reserve accounting, and the PDF-only whitepaper presentation. They are implementation review captures, not a public hosted preview or proof of live deployment.
+Cloud production-build review dated November 13, 2026. The screenshots show the documentation mounted under `/document`, drand mechanics, recurring free positions, reserve accounting, and the PDF-only whitepaper presentation. They are implementation review captures, not a public hosted preview or proof of live deployment.
 
 ## Current artifacts
 
@@ -8,7 +8,7 @@ Cloud production-build review dated November 13, 2026. The screenshots show the 
 - [Repository LaTeX source](../../whitepaper/whitepaper.tex)
 - [Source and reproduction instructions](../../whitepaper/README.md)
 
-The public whitepaper view displays and downloads only the current PDF. LaTeX is maintained in Git, with no public source download. GitHub access follows repository permissions. The 25-page PDF reproduces byte-for-byte from the committed LaTeX using the documented build metadata.
+The public whitepaper view displays and downloads only the current PDF. LaTeX is maintained in Git, with no public source download. GitHub access follows repository permissions. Use the source instructions above to reproduce the launch PDF.
 
 ## Cloud validation
 
@@ -24,11 +24,11 @@ Google Gemini 2.5 Flash requires `GEMINI_API_KEY` in the deployed documentation 
 
 ![Referral documentation](referral.png)
 
-![Current whitepaper cover](whitepaper-cover.png)
+![Whitepaper cover at review time](whitepaper-cover.png)
 
 ![PDF-only whitepaper viewer](whitepaper.png)
 
-![Current market research](market.png)
+![Market research at review time](market.png)
 
 ![drand cycle mechanics](mechanics.png)
 

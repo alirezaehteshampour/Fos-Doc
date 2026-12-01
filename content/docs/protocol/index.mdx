@@ -5,16 +5,17 @@ description: Robinhood collectibles, direct referrals, and drand-based promotion
 
 # FOS Protocol Overview
 
-FOS offers **Fos Digital Collectibles** with protocol-defined **promotional distributions**, independent single-level referral plans, and optional authenticity certificates on **Robinhood Chain**. ProcessorV2 verifies the committed **drand evmnet** signature on-chain and deterministically selects eligible mint records.
+FOS offers **Fos Digital Collectibles** with protocol-defined **promotional distributions**, independent single-level referral plans, and optional authenticity certificates on **Robinhood Chain** (4663). `ProcessorV3` verifies the committed **drand evmnet** signature on-chain and deterministically selects eligible mint records.
 
 ## Components
 
 | Component | Responsibility |
 | :--- | :--- |
-| FOSNFT | Mint collectibles, retain admin fees, and fund free positions |
-| ProcessorV2 | Store cycles, verify beacon signatures, select records, and process allocations or eligible refunds |
-| Referral | Register users, maintain their fixed direct referrer, and process plans and upgrades |
-| Verify | Record authenticity without a second NFT in current FOSNFT and Referral integrations |
+| `FOSNFTV3` | Mint collectibles, route admin fees, and fund free positions |
+| `ProcessorV3` | Store cycles, verify beacon signatures, select records, and process allocations or eligible refunds |
+| `ReferralV3` | Register users, maintain their fixed direct referrer, and process plans and upgrades |
+| `FOSPrize` | Count eligible wallets, track growth campaign points, and distribute campaign funds |
+| Verify | Register authenticity for eligible mints, initial referral registrations, and campaign allocations |
 
 The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 
@@ -28,13 +29,13 @@ The protocol cycle specification uses 500 mint positions, 17 selected mint recor
 
 Dollar labels are product examples. Contract payments, contributions, allocations, and refunds use native ETH at the configured prices, with integer rounding. Read the selected cycle's settings before signing.
 
-Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle. The first 100 mint records have two selection entries each; the other 400 have one, creating 600 weighted entries. After a record is selected, all copies of that record are removed. Each record can be selected once, while different records belonging to one wallet can receive separate allocations. Double weight does not guarantee selection or exactly double the final inclusion probability.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. `FOSNFTV3` supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient `FOSNFTV3` funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle. The first 100 mint records have two selection entries each; the other 400 have one, creating 600 weighted entries. After a record is selected, all copies of that record are removed. Each record can be selected once, while different records belonging to one wallet can receive separate allocations. Double weight does not guarantee selection or exactly double the final inclusion probability.
 
 The first selected record receives 50% of the pool, six receive 5% each, and ten receive 2% each. Rounding residue goes to the primary recipient. Failed direct transfers remain owed through `pendingWithdrawals` and `claim()`.
 
 ## Cycle completion
 
-The final mint closes the cycle and commits to a future drand beacon 20 rounds ahead. The next cycle opens immediately. Once the signature is published and eligible, anyone can finalize the closed cycle. The keeper normally submits it; the main app also supports mint-assisted and public user finalization. A closed, unfinalized cycle becomes eligible for pool-contribution refunds after seven days. See [complete mechanics](/docs/protocol/mechanics).
+The last mint closes its cycle and opens the next immediately. Finalization is a separate transaction. At closure, the cycle commits to the current drand round plus 100. With three-second beacons, finalization normally occurs about 5 minutes after closure. The keeper checks every 8 seconds. From 6.5 minutes after closure the app attempts finalization with a mint, and from 7 minutes it offers manual finalization when the exact signature is available. Anyone can submit the committed signature once the contract’s time and state checks pass. The contract verifies the BLS signature on-chain. A closed, unfinalized cycle becomes eligible for pool-contribution refunds after seven days. See [complete mechanics](/docs/protocol/mechanics).
 
 ## Referral plans
 
@@ -46,13 +47,15 @@ The final mint closes the cycle and commits to a future drand beacon 20 rounds a
 
 The referrer's own plan at payment time sets the percentage for registration and upgrades. The buyer's selected plan determines the payment amount. Without a direct referrer, 100% of the payment is the administrative allocation. This does not mean the complete allocation is transferred to one wallet. Upgrades 2→5, 2→10, and 5→10 pay the current configured price difference and keep the original referrer. Referral plans do not alter collectible selection weights.
 
-The administrative allocation varies with the direct referrer’s active nominal $2, $5 or $10 plan: 50%, 40% or 18% of the payment, respectively, or 100% without a direct referrer. These are the amounts remaining after the direct-referral commission, not a statement that the complete allocation is transferred to one wallet. Campaign funding is limited to genuinely available funds after reserved contributions and liabilities.
+The administrative allocation varies with the direct referrer’s active nominal $2, $5 or $10 plan: 50%, 40% or 18% of the payment, respectively, or 100% without a direct referrer. These are the amounts remaining after the direct-referral commission, not a statement that the complete allocation is transferred to one wallet. During the growth campaign, this administrative allocation funds `FOSPrize`.
 
 ## References
 
 - [Networks and infrastructure](/docs/protocol/platform)
 - [Collection mechanics](/docs/protocol/mechanics)
 - [Referral](/docs/referral)
+- [Launch contract addresses](/docs/technical/smart-contracts)
+- [Growth campaign](/docs/campaigns/growth)
 - [Technical reference](/docs/technical)
 - [Operational funding](/docs/technical/operations)
 - [Roadmap](/docs/roadmap)

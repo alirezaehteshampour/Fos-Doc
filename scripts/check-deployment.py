@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Validate a running docs deployment, including its /document asset boundary."""
+from html.parser import HTMLParser
 from pathlib import Path
 import argparse
 import concurrent.futures
 import json
 import urllib.request
 import urllib.error
+from urllib.parse import urljoin
 
 ROOT=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
@@ -38,6 +40,28 @@ for name,mime in [('whitepaper.pdf','application/pdf'),('logo.png','image/png'),
     if mime:assert mime in headers.get('Content-Type',''),(name,headers)
     if name.endswith('.pdf'):assert data.startswith(b'%PDF-') and 'inline' in headers.get('Content-Disposition','')
 
+
+class WhitepaperViewer(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.embeds = []
+        self.downloads = []
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == 'iframe' and attributes.get('title') == 'FOS Whitepaper PDF':
+            self.embeds.append(attributes['src'])
+        if tag == 'a' and attributes.get('download') == 'FOS-Whitepaper.pdf':
+            self.downloads.append(attributes['href'])
+
+
+_, _, data, page_url = read('/docs/whitepaper')
+viewer = WhitepaperViewer()
+viewer.feed(data.decode())
+expected_pdf = base+'/whitepaper.pdf'
+assert [urljoin(page_url, path) for path in viewer.embeds] == [expected_pdf]
+assert [urljoin(page_url, path) for path in viewer.downloads] == [expected_pdf]
+
 _,_,index,_=read('/api/search')
 json.loads(index)
 for obsolete in [b'VRF', b'CCIP', b'Chainlink', b'500-collectible']:
@@ -53,4 +77,4 @@ for path in ['/analysis/market-2025','/docs/market-insights/market-2025']:
     status,_,_,url=read(path)
     assert status==200 and url.endswith('/market'),(path,url)
 
-print(f'PASS: {len(routes)} current pages; exact PDF/image assets; PDF MIME/disposition; current-only search; removed-source/history 404s; research redirects.')
+print(f'PASS: {len(routes)} current pages; exact PDF/image assets; matching PDF embed and download; PDF MIME/disposition; current-only search; removed-source/history 404s; research redirects.')

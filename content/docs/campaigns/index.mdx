@@ -1,40 +1,14 @@
 ---
-title: Campaigns Overview
+title: FOS Campaigns
 description: FOS promotional campaigns and participation opportunities
 ---
 
 # FOS Campaigns
 
-> **Campaign design:** The supplied core contract specification does not confirm a deployed Genesis or growth campaign, current launch status, quotas, early-adopter bonuses, or automated milestone funding. Check the published campaign configuration. The ordinary cycle’s configured free positions are described separately in [collection mechanics](/docs/protocol/mechanics).
+| Campaign | Participation |
+| :--- | :--- |
+| [Whitelist](/docs/campaigns/whitelist) | Social verification |
+| [Free Mint](/docs/campaigns/free-mint) | Whitelist completion |
+| [Growth Campaign](/docs/campaigns/growth) | Automatic start at 5,000 eligible wallets |
 
-FOS offers promotional campaigns to reward community participation. Learn about current and upcoming opportunities.
-
----
-
-## Available Campaigns
-
-### Genesis Campaigns
-
-These campaigns reward early community members:
-
-| Campaign | Status | Requirement |
-| :--- | :--- | :--- |
-| [Whitelist](/docs/campaigns/whitelist) | Planned; live status unverified | Social verification |
-| [Free Mint](/docs/campaigns/free-mint) | Planned; live status unverified | Whitelist completion |
-
-### Growth Campaigns
-
-Promotional incentives based on community growth:
-
-| Campaign | Status | Trigger |
-| :--- | :--- | :--- |
-| [Growth Campaign](/docs/campaigns/growth) | Pending | 5,000 active users |
-
----
-
-## Campaign Timeline
-
-1. **Whitelist Phase** - Join the whitelist through social verification
-2. **Free Mint Phase** - Whitelisted users can mint NFTs (gas only)
-3. **Public Launch** - Full platform access
-4. **Growth Campaign** - Activates at 5,000 users
+The deployed growth campaign contract runs a 30-day campaign once the eligible wallet count reaches its trigger. Read the [campaign rules and milestones](/docs/campaigns/growth) for scoring, funding, and allocations. The [collection mechanics](/docs/protocol/mechanics) cover gas-only positions in ordinary cycles.

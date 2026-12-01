@@ -17,7 +17,7 @@ BY CONNECTING A WALLET OR INTERACTING WITH THE SMART CONTRACTS, YOU CONFIRM THAT
 
 | Term | Definition |
 | :--- | :--- |
-| **"Protocol"** | The decentralized, non-custodial smart contract system known as FOS, with user-facing contracts on Robinhood Chain and drand evmnet signature verification by ProcessorV2. |
+| **"Protocol"** | The decentralized, non-custodial smart contract system known as FOS, with user-facing contracts on Robinhood Chain and drand evmnet signature verification by `ProcessorV3`. |
 | **"Fos Digital Collectible" or "NFT"** | A unique ERC-721 digital collectible representing digital art and associated utility. |
 | **"User"** | Any person who accesses the Protocol or interacts with its smart contracts. |
 | **"Fos Team"** | The original developers and maintainers of the Protocol interface. |
@@ -58,7 +58,7 @@ Paid mints fund the configured pool contribution and admin fee. Eligible mint re
 *   **Blockchain Finality:** Confirmed transactions cannot be reversed by the interface. The seven-day pool-contribution recovery described below is a separate contract action; applicable mandatory consumer rights are not waived by this statement.
 *   **Gas Fees:** Users are solely responsible for all blockchain gas fees. Network fees pay for transaction execution and are not returned by the contract, including when a transaction fails.
 
-> **Completion and recovery:** The final configured position closes its cycle and commits to a future drand beacon; the next cycle opens immediately. Anyone may finalize the closed cycle with the eligible signature, paying gas. Once at least 604,800 seconds (seven days) have elapsed since closure, anyone may call `refundRound` for a closed, unfinalized cycle. This requires an explicit transaction with caller-paid gas through an explorer or independent client; the supplied app has no dedicated refund button. This returns each position's contribution to its recorded purchaser, including free-position contributions; admin fees and gas are excluded. Failed transfers become deferred claims. A finalized cycle cannot be refunded, and a refunded cycle cannot be finalized. Finalization and refund are mutually exclusive terminal states: if both compete, the first valid terminal transition confirmed on-chain determines the outcome. Costs and completion times vary.
+> **Completion and recovery:** The final configured position closes its cycle and commits to the current drand beacon round plus 100; the next cycle opens immediately. Anyone may finalize the closed cycle with the eligible signature, paying gas. Once at least 604,800 seconds (seven days) have elapsed since closure, anyone may call `refundRound` for a closed, unfinalized cycle. This requires an explicit transaction with caller-paid gas through an explorer or independent client; the supplied app has no dedicated refund button. This returns each position's contribution to its recorded purchaser, including free-position contributions; admin fees and gas are excluded. Failed transfers become deferred claims. A finalized cycle cannot be refunded, and a refunded cycle cannot be finalized. Finalization and refund are mutually exclusive terminal states: if both compete, the first valid terminal transition confirmed on-chain determines the outcome. Costs and completion times vary.
 
 ---
 
@@ -115,7 +115,7 @@ Confirmed transactions cannot be reversed by the interface. Contract-defined poo
 *   **Mandatory Rights:** Any applicable statutory withdrawal, refund, or other mandatory rights remain subject to applicable law; initiating a mint does not create a blanket waiver. Any consumer-law waiver requires its own valid legal basis and consent process.
 *   **Contract Recovery:** `refundRound` returns each position’s pool contribution, including system-funded free-position contributions, to its recorded purchaser. Admin fees and gas are excluded from this contract recovery. Failed transfers become deferred balances collectible with `claim()`.
 *   **Cycle Allocations:** Direct transfer is attempted after promotional distribution processing. Rejected transfers become `pendingWithdrawals` and can be collected with `claim()`.
-*   **Campaign Allocations:** Follow separately published campaign terms and verified funding/deployment; the new core specification does not establish an active campaign.
+*   **Campaign Allocations:** The deployed `FOSPrize` contract applies the fixed [growth campaign rules](/docs/campaigns/growth). The 30-day period starts automatically at 5,000 eligible wallets. Failed transfers remain recorded for the original recipient, who can withdraw them. Anyone can retry the transfer to that same recipient.
 
 ---
 

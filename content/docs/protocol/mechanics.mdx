@@ -7,9 +7,11 @@ description: drand commitments, weighted selection, free positions, allocations,
 
 ## Minting and configuration
 
-Call `buyAndMint(collectionType, tokenURI)` on FOSNFT on Robinhood Chain using the verified ABI. Only FOSNFT may register the resulting mint record and matching pool contribution in ProcessorV2. The current FOSNFT and Referral integrations record authenticity through `certifyFromContract` without minting a second NFT. FOSNFT submits `ORIGIN_LOTTERY`, its token ID and the purchaser. Initial Referral registration submits `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification in this path. Verify is a separate registry; its manual-issuance capabilities, read interfaces and revocation permissions must be checked against the verified registry ABI separately from these integration calls. Record existence does not establish current validity.
+Call `buyAndMint` with the collection and token URI on `FOSNFTV3` on Robinhood Chain using the verified ABI. Only `FOSNFTV3` may register the resulting mint record and matching pool contribution in `ProcessorV3`. The current `FOSNFTV3` and `ReferralV3` integrations record authenticity through `certifyFromContract` without minting a second NFT. `FOSNFTV3` submits `ORIGIN_LOTTERY`, its token ID and the purchaser. Initial `ReferralV3` registration submits `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification in this path. Verify is a separate registry; its manual-issuance capabilities, read interfaces and revocation permissions must be checked against the verified registry ABI separately from these integration calls. Record existence does not establish current validity.
 
 The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
+
+Ownership transfers in two steps. The current owner proposes the new wallet, and that wallet accepts. A cycle can hold at most 1,000 mint positions and must select at least one mint record. The token URI is limited to 256 bytes. Verify failures do not block minting or registration. A failed report to `FOSPrize` does not revert either transaction.
 
 ## Prices and accounting
 
@@ -26,23 +28,23 @@ adminCut = price * adminBps / 10000
 prizeShare = price - adminCut
 ```
 
-Admin fees remain in FOSNFT. The configured pool contribution goes to ProcessorV2. No further admin fee is deducted from recipient allocations.
+During the growth campaign, admin fees from paid mints fund `FOSPrize`. Outside that window, the mint contract retains the admin fee. The configured pool contribution goes to `ProcessorV3`. No further admin fee is deducted from recipient allocations.
 
 ## Free positions in every cycle
 
-Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. `FOSNFTV3` supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient `FOSNFTV3` funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
 
-Keep enough FOSNFT funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
+Keep enough `FOSNFTV3` funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
 
 ## Beacon commitment and cycle lifecycle
 
-FOS uses **drand evmnet**, a public threshold-BLS randomness beacon operated by the League of Entropy. The reported beacon interval is **3 seconds**. ProcessorV2 stores the beacon public key at deployment; it cannot be changed.
+FOS uses **drand evmnet**, a public threshold-BLS randomness beacon operated by the League of Entropy. The reported beacon interval is **3 seconds**. `ProcessorV3` stores the beacon public key at deployment; it cannot be changed.
 
 1. Each successful mint adds the next numbered position to the active cycle for its collection.
-2. The final position closes that cycle in the same transaction. ProcessorV2 commits to the current drand beacon round plus **20**, approximately **60 seconds** ahead at a three-second interval. That future signature is not available when the commitment is made.
+2. The final position closes that cycle in the same transaction. `ProcessorV3` commits to the current drand beacon round plus **100**, approximately **5 minutes** ahead at a three-second interval. That future signature is not available when the commitment is made.
 3. The next collection cycle opens **immediately**, while the closed cycle awaits finalization.
 4. After the committed beacon is published and its scheduled time has arrived, anyone can submit its signature through `finalizeDraw`.
-5. ProcessorV2 checks the signature on-chain against its fixed deployment public key, the exact committed beacon round, the scheduled time, and the cycle's terminal status. Invalid, early, repeated, or refunded-cycle finalization is rejected.
+5. `ProcessorV3` checks the BLS signature on-chain against its fixed deployment public key, the exact committed beacon round, the scheduled time, and the cycle's terminal status. Invalid, early, repeated, or refunded-cycle finalization is rejected.
 6. Successful finalization selects the eligible mint records and attempts their ETH allocations in that transaction. Rejected transfers become deferred claims.
 
 ## Selection weights and reproducibility
@@ -53,7 +55,7 @@ seed       = keccak256(randomness, collectionType, roundId)
 pick i     = keccak256(seed, i) mod remainingPoolSize
 ```
 
-These formulas describe the selection sequence, not a complete ABI or byte-encoding specification. Exact encodings, integer types, pool ordering, and removal order must match verified ProcessorV2 code when independently reproducing a result. Use the contract's public `selectWinners` function with its verified ABI where appropriate. The FOS hash of the signature must not be replaced by an API field without checking the contract's exact hash rule.
+These formulas describe the selection sequence, not a complete ABI or byte-encoding specification. Exact encodings, integer types, pool ordering, and removal order must match verified `ProcessorV3` code when independently reproducing a result. Use the contract's public `selectWinners` function with its verified ABI where appropriate. The FOS hash of the signature must not be replaced by an API field without checking the contract's exact hash rule.
 
 The first 100 mint records have two selection entries each; the other 400 have one, creating 600 weighted entries. After a record is selected, all copies of that record are removed. Each record can be selected once, while different records belonging to one wallet can receive separate allocations. Double weight does not guarantee selection or exactly double the final inclusion probability.
 
@@ -71,12 +73,12 @@ These are the protocol allocation groups; read the selected cycle’s stored set
 
 | Route | Availability and behavior |
 | :--- | :--- |
-| FOS keeper | Polls every 4 seconds, fetches the committed evmnet signature, and submits it when eligible; normal completion is approximately one minute after closure, not a deadline guarantee |
-| Mint-assisted finalization | After 90 seconds from closure, the app attempts to include eligible finalization with a user's mint; that user pays the additional gas |
-| Public app action | After 3 minutes from closure, the app exposes a finalization action when the exact signature is available; a connected user pays gas |
+| FOS keeper | Polls every 8 seconds, fetches the committed evmnet signature, and submits it when eligible; normal completion is approximately 5 minutes after closure, not a deadline guarantee |
+| Mint-assisted finalization | After 6.5 minutes from closure, the app attempts to include eligible finalization with a user's mint; that user pays the additional gas |
+| Public app action | After 7 minutes from closure, the app exposes a finalization action when the exact signature is available; a connected user pays gas |
 | Explorer or independent client | Anyone can call `finalizeDraw` with the correct signature using the verified ABI, as soon as the contract's beacon/time checks permit |
 
-The 90-second and three-minute thresholds are application behavior, not permission restrictions on the public contract function. They are measured from cycle closure. The app polls every 30 seconds while in the foreground, so the action can appear about 30 seconds after its threshold. An unconnected user is prompted to connect a wallet. If another caller completes the cycle first, refresh the state and hide the action; a stale transaction may revert and still consume gas.
+The app measures both thresholds from cycle closure. Independent callers can submit as soon as the contract checks pass. An unconnected user is prompted to connect a wallet. If another caller completes the cycle first, refresh the state and hide the action; a stale transaction may revert and still consume gas.
 
 For mint-assisted completion, signature-fetch or preparation errors fall back to an ordinary mint. The application must handle finalization races and failures without making an eligible ordinary mint depend on successful finalization. This behavior belongs to the main application; this documentation website does not implement wallet transactions.
 

@@ -1,37 +1,40 @@
 ---
 title: Smart Contracts Overview
-description: FOSNFT, ProcessorV2, Referral, Verify, and deployment boundaries
+description: Launch addresses and roles for FOSNFTV3, ProcessorV3, ReferralV3, FOSPrize, and Verify
 ---
 
 # Smart Contracts
 
-| Component | Responsibility | Network |
-| :--- | :--- | :--- |
-| FOSNFT | Minting, exact payment, retained admin funds, funded free positions | Robinhood |
-| ProcessorV2 | Authorized records, stored cycles, drand verification, allocations, recovery | Robinhood |
-| Referral | Independent plans, fixed direct attribution, upgrades, and payments | Robinhood |
-| Verify | Separate authenticity registry; current integrations do not mint a second NFT | Robinhood |
+The launch contracts operate on Robinhood Chain, chain ID **4663**. Blockscout lists the four contracts below as **Exact Match**. Use their linked contract pages for Solidity and ABI details.
 
-Only FOSNFT registers mint records with ProcessorV2. Verify is optional for FOSNFT and Referral and requires approval. ProcessorV2 does not directly issue Verify certificates in the supplied structure.
+| Contract | Responsibility | Address on Robinhood Chain |
+| :--- | :--- | :--- |
+| `FOSPrize` | Growth campaign | [`0x2e833e8Ed8ad6773F89530E1e9fd6CfA3c886887`](https://robinhoodchain.blockscout.com/address/0x2e833e8Ed8ad6773F89530E1e9fd6CfA3c886887?tab=contract) |
+| `ProcessorV3` | Cycles, drand verification, and allocations | [`0x56a8Cb2C78Fc82941314728Aeb83C84D2f7096aA`](https://robinhoodchain.blockscout.com/address/0x56a8Cb2C78Fc82941314728Aeb83C84D2f7096aA?tab=contract) |
+| `FOSNFTV3` | Collections and minting | [`0xA5f8d39fF1a94C28F63cbeDdb4dfE7c9601DDcCA`](https://robinhoodchain.blockscout.com/address/0xA5f8d39fF1a94C28F63cbeDdb4dfE7c9601DDcCA?tab=contract) |
+| `ReferralV3` | Referral plans | [`0xC67a34db1118345a82534A9CFF9e0E7939b001b8`](https://robinhoodchain.blockscout.com/address/0xC67a34db1118345a82534A9CFF9e0E7939b001b8?tab=contract) |
+| Verify | Authenticity registry | See the [Verify contract reference](/docs/technical/verification-contract) |
+
+Only `FOSNFTV3` registers mint records with `ProcessorV3`. Verify records eligible mints, initial referral registrations, and growth campaign allocations. Verify failures do not block minting or registration. A failed report to `FOSPrize` does not revert either transaction.
 
 ## Collection parameters
 
 The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 
-| Collection | Type ID | Nominal label | Admin fee | Admin per paid mint | Pool contribution per position |
+| Collection | Type ID | USD target | Admin fee | Admin per paid mint | Pool contribution per position |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | Buddy | 3 | $3 | 5% | $0.15 | $2.85 |
 | Samurai | 13 | $13 | 3% | $0.39 | $12.61 |
 | Noble | 25 | $25 | 2% | $0.50 | $24.50 |
 
-Dollar labels are product examples. Contract payments, contributions, allocations, and refunds use native ETH at the configured prices, with integer rounding. Read the selected cycle's settings before signing.
+The USD targets are $3/$13/$25 for Buddy, Samurai, and Noble, and $2/$5/$10 for referral plans. A dedicated pricing wallet automatically updates the contract’s ETH prices based on the market price of ETH. The owner does not hold this pricing role. Each price can change at most once per day, by up to 10% per change, and must stay within 25% to 400% of its deployment-day ETH price. During the growth campaign, each price must also stay within 20% of its ETH price when the campaign started. The exact transaction amount is determined by the ETH price stored in the contract.
 
 ## Authority and standards
 
-ProcessorV2 fixes the drand public key and seven-day refund delay at deployment. Capacity, contribution, allocation groups, and weighted-position settings are stored per cycle. Supported setting changes generally affect future cycles; an empty active cycle can be updated where the implementation permits. The administrator cannot supply an arbitrary random value, manually choose recipients, or withdraw the cycle pool.
+`ProcessorV3` fixes the drand public key and seven-day refund delay at deployment. Capacity, contribution, allocation groups, and weighted-position settings are stored per cycle. Supported setting changes generally affect future cycles; an empty active cycle can be updated where the implementation permits. The administrator cannot supply an arbitrary random value, manually choose recipients, or withdraw the cycle pool.
 
-Referral owner controls include plan prices, split rates, admin wallet, and Verify connection. Verify owner controls approved issuers, origin types, metadata configuration, and revocation. The current FOSNFT and Referral integrations use `certifyFromContract` to record authenticity without minting a second NFT. FOSNFT supplies `ORIGIN_LOTTERY`, its token ID and purchaser; initial Referral registration supplies `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification. Verify manual issuance and status interfaces must be described separately from its verified registry ABI. Record existence and current validity are distinct. This reference does not establish proxy architecture, timelocks, multisigs, or an independent audit.
+Ownership transfers in two steps. The current owner proposes the new wallet, and that wallet accepts. A cycle can hold at most 1,000 mint positions and must select at least one mint record. The token URI is limited to 256 bytes. During the growth campaign, admin wallets, free positions, and collection configuration are locked. The owner has no path to withdraw campaign funds. See the [Verify contract reference](/docs/technical/verification-contract) for registry permissions and integration behavior.
 
 ## Deployment validation
 
-Confirm complete addresses, chain ID, bytecode, verified ABI, constructor values, roles, and cycle settings in the selected environment. Shortened addresses are unsuitable for configuration. External protocol descriptions and the supplied implementation summary are not independent verification of deployed FOS code. Mainnet is chain 4663; testnet is 46630.
+Before integration, confirm the verified ABI, constructor values, roles, and stored settings for the intended contract on chain ID 4663.

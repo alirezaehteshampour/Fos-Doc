@@ -9,18 +9,18 @@ description: Separate reserves, public finalization delivery, monitoring, and re
 
 | Location | Purpose | Effect of insufficient funds |
 | :--- | :--- | :--- |
-| FOSNFT contract | Pay the pool contribution of each free position | The affected cycle stops at the free position until FOSNFT is funded |
+| `FOSNFTV3` contract | Pay the pool contribution of each free position | The affected cycle stops at the free position until `FOSNFTV3` is funded |
 | Keeper transaction wallet | Pay network gas for finalization transactions | Automatic submission pauses; other callers can still finalize with their own gas |
 
-Cycle contributions already reside in ProcessorV2. Routine finalization does not require an extra deposit into ProcessorV2. Do not use allocation pools or deferred liabilities as an operating budget.
+Cycle contributions already reside in `ProcessorV3`. Routine finalization does not require an extra deposit into `ProcessorV3`. Do not use allocation pools or deferred liabilities as an operating budget.
 
-## FOSNFT reserve management
+## `FOSNFTV3` reserve management
 
-Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle. Keep enough FOSNFT funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. `FOSNFTV3` supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient `FOSNFTV3` funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle. Keep enough `FOSNFTV3` funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
 
 ## Keeper cycle
 
-A keeper reads `getPendingDraws`, retrieves the exact committed evmnet signature, and submits `finalizeDraw` once eligible. The caller pays transaction gas. Any independent caller can submit the same eligible signature and obtain the same deterministic result for the stored cycle.
+Every 8 seconds the keeper checks `getPendingDraws` and retrieves the exact committed evmnet signature to submit via `finalizeDraw`. Closure opens the next cycle immediately and commits to the current drand round plus 100. Three-second beacons put normal completion about 5 minutes after closure. Any caller can submit a separate finalization transaction with the same signature once BLS, time, and cycle-state checks pass. The caller pays gas.
 
 If another caller completes the cycle first, refresh the terminal state. Temporary RPC or beacon-access failures can delay delivery; the public signature does not let the caller choose recipients.
 
@@ -30,6 +30,6 @@ Finalization gas depends on the deployed code path, cycle configuration, network
 
 ## Public completion and recovery
 
-A funded keeper is the usual delivery path. After 90 seconds, the main app attempts mint-assisted completion; after three minutes, it exposes a user action when the signature exists. Any independent client may call the public finalization function once its contract conditions are met. All callers pay their own gas and obtain the same deterministic selection for the same committed signature and stored cycle.
+From 6.5 minutes after closure, the app attempts completion with a mint. From 7 minutes, it shows manual finalization when the exact signature is available. Independent clients can finalize as soon as the contract conditions are met.
 
 After seven days, a closed and unfinalized cycle is eligible for `refundRound`, which returns pool contributions rather than admin fees or gas. It requires an explicit transaction and has no dedicated app button in the supplied implementation. Once refunded, the cycle cannot be finalized. See [mechanics](/docs/protocol/mechanics) for exact conditions and deferred claims.

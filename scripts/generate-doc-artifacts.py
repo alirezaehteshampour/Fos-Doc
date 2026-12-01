@@ -14,6 +14,12 @@ def body(relative):
     text = re.sub(r'^---\n.*?\n---\n', '', text, count=1, flags=re.S).strip()
     text = re.sub(r'^import .*\n', '', text, flags=re.M)
     text = re.sub(r'<div\b.*?</div>', '', text, flags=re.S)
+    # Keep the protected Genesis and free-mint pages intact on the site.
+    if relative == 'campaigns/free-mint.mdx':
+        text = text.replace('a ProcessorV2 cycle', 'a collection cycle')
+        text = text.replace('the ongoing [Growth Campaign]', 'the [Growth Campaign]')
+    if relative == 'technical/free-mint-contract.mdx':
+        text = re.sub(r'\bFOSNFT\b', '`FOSNFTV3`', text)
     return text.replace('<ChartRegistry />', '').strip()
 
 
@@ -23,14 +29,14 @@ def reference(paths):
 
 knowledge_paths = [
     'protocol/index.mdx', 'protocol/platform.mdx', 'protocol/mechanics.mdx',
-    'referral.mdx', 'technical/referral-contract.mdx',
+    'technical/smart-contracts.mdx', 'referral.mdx', 'technical/referral-contract.mdx',
     'technical/verification-contract.mdx', 'technical/allocation-contract.mdx',
     'technical/application.mdx', 'technical/operations.mdx', 'technical/security.mdx',
     'technical/free-mint-contract.mdx', 'technical/campaign-contract.mdx',
     'protocol/community.mdx', 'market-insights/economics.mdx', 'roadmap.mdx',
     'protocol/legal.mdx', 'technical/apis.mdx', 'campaigns/whitelist.mdx',
     'campaigns/free-mint.mdx', 'campaigns/growth.mdx', 'leaderboard.mdx',
-    'terms.mdx', 'privacy.mdx',
+    'campaigns/index.mdx', 'terms.mdx', 'privacy.mdx',
 ]
 knowledge = reference(knowledge_paths)
 (ROOT / 'src/lib/fos-knowledge.ts').write_text(
@@ -40,7 +46,7 @@ knowledge = reference(knowledge_paths)
 
 protocol_paths = [
     'protocol/index.mdx', 'protocol/platform.mdx', 'protocol/mechanics.mdx',
-    'referral.mdx', 'protocol/community.mdx', 'leaderboard.mdx', 'roadmap.mdx',
+    'referral.mdx', 'protocol/community.mdx', 'leaderboard.mdx', 'campaigns/growth.mdx', 'roadmap.mdx',
     'protocol/legal.mdx',
 ]
 technical_paths = [
@@ -58,13 +64,13 @@ for filename, paths in [('fos.md', protocol_paths), ('Fos Technical Doc.md', tec
 
 intro = '''# Executive Summary
 
-FOS offers Fos Digital Collectibles with protocol-defined promotional distributions, independent single-level referrals, and authenticity registration on Robinhood Chain. Current FOSNFT and Referral integrations use Verify’s `certifyFromContract` registry path without minting a second NFT. Manual issuance is a separate capability whose ABI and permissions must be verified independently. ProcessorV2 verifies public drand evmnet signatures on-chain. A closed cycle commits to a future beacon, and anyone can submit the eligible signature for deterministic selection and allocation processing.
+FOS offers Fos Digital Collectibles with protocol-defined promotional distributions, independent single-level referrals, and authenticity registration on Robinhood Chain (4663). The `FOSNFTV3` and `ReferralV3` integrations use Verify’s `certifyFromContract` registry path without minting a second NFT. Manual issuance is a separate capability whose ABI and permissions must be verified independently. `ProcessorV3` verifies public drand evmnet BLS signatures on-chain. A closed cycle commits to a future beacon, and anyone can submit the eligible signature for deterministic selection and allocation processing.
 
 The public protocol specification uses 500 mint positions, 17 selected mint records, double weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual stored settings are authoritative for execution. Nominal product labels are not configured ETH price quotes.
 
-The final mint closes its cycle and immediately opens the next. Finalization is separate. The keeper normally delivers the signature; public submission and application assistance provide additional completion paths. A closed, unfinalized cycle becomes eligible for a contribution refund after seven days. Failed direct transfers remain deferred liabilities.
+The final mint closes its cycle and immediately opens the next. The closed cycle commits to the current drand beacon round plus 100. At three seconds per beacon, separate finalization normally occurs about 5 minutes after closure. The keeper checks every 8 seconds. The app attempts finalization with a mint from 6.5 minutes after closure and offers manual finalization from 7 minutes when the exact signature is available. Anyone may submit the committed signature once contract checks pass. After seven days, a closed, unfinalized cycle becomes eligible for a pool-contribution refund. Failed direct transfers remain deferred liabilities.
 
-This paper describes the public protocol specification. It does not provide independently verified Solidity, a complete deployment ABI, an audit certification, live operational measurements, or professional advice. It does not publish shortened or unverified operational addresses.
+The deployed `FOSPrize` contract starts its 30-day growth campaign automatically when user count reaches 5,000 eligible wallets. Paid-mint admin fees and the referral administrative allocation fund the campaign during the 30-day window. Cycle pools and deferred transfers keep their existing accounting.
 
 ## Product and operational principles
 
@@ -72,14 +78,14 @@ This paper describes the public protocol specification. It does not provide inde
 - Stored cycle rules, future beacon commitments, and on-chain verification make selection inspectable.
 - Selection is weighted and probabilistic before the signature is available; a purchase does not guarantee an allocation.
 - Free positions have zero purchase value for the user but require system-funded contributions and user gas.
-- FOSNFT reserves and keeper gas are separate budgets; neither may consume user pool or deferred liabilities.
+- FOSNFTV3 reserves and keeper gas are separate budgets; neither may consume user pool or deferred liabilities.
 - Public finalization does not eliminate the need for an eligible signature, network access, transaction submission, and gas.
 
 # Market Context
 
-The research source review is dated November 13, 2026. Pinned Robinhood metadata, the ERC-721 standard, and drand cryptographic source support the infrastructure discussion. Product settings follow the public protocol specification. Proposed user segments and adoption measures are hypotheses rather than observed market share, user counts, or financial forecasts. Direct public-beacon access and deployed FOS code were not independently verified in this review.
+Pinned Robinhood metadata, the ERC-721 standard, and drand cryptographic source support the infrastructure discussion. Product settings follow the public protocol specification. Proposed user segments and adoption measures are hypotheses rather than observed market share, user counts, or financial forecasts.
 
-Per-paid-mint pool fractions are 95%, 97%, and 98%. These are accounting flows rather than individual returns. The public cycle model has 495 paid positions and five gas-only positions, or 1% of its 500 positions. Net reserve change is paid-position admin fees minus the five system-funded contributions. A positive full-cycle net reserve change does not guarantee liquidity at the next free position: available FOSNFT funds must cover that contribution when due. Keeper gas requires a separate budget.
+Per-paid-mint pool fractions are 95%, 97%, and 98%. These are accounting flows rather than individual returns. The public cycle model has 495 paid positions and five gas-only positions, or 1% of its 500 positions. Outside the growth campaign, net reserve change is paid-position admin fees minus the five system-funded contributions. A positive full-cycle net reserve change does not guarantee liquidity at the next free position: available FOSNFTV3 funds must cover that contribution when due. Keeper gas requires a separate budget.
 '''
 
 architecture = r'''
@@ -90,19 +96,21 @@ architecture = r'''
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[box/.style={draw,rounded corners,align=center,text width=3.1cm,minimum height=1.1cm,font=\small},>=Stealth]
-\node[box] (mint) at (0,0) {FOSNFT\\Robinhood Chain};
-\node[box] (processor) at (5.3,0) {ProcessorV2\\Robinhood Chain};
+\node[box] (mint) at (0,0) {FOSNFTV3\\Robinhood Chain};
+\node[box] (processor) at (5.3,0) {ProcessorV3\\Robinhood Chain};
 \node[box] (beacon) at (10.6,0) {drand evmnet\\Public BLS beacon};
 \node[box] (caller) at (10.6,-2.3) {Keeper or any caller\\Pays gas};
 \draw[->,thick] (mint) -- node[above,font=\footnotesize] {Record + funds} (processor);
 \draw[->,dashed] (beacon) -- node[right,font=\footnotesize] {Signature} (caller);
 \draw[->,thick] (caller.west) -| node[pos=.3,below,font=\footnotesize] {Submit for verification} (processor.south);
-\node[box] (referral) at (0,-4.5) {Referral\\Independent plans};
+\node[box] (referral) at (0,-4.5) {ReferralV3\\Independent plans};
 \node[box] (verify) at (5.3,-4.5) {Verify\\Authenticity registry};
 \draw[->,dashed] (mint.south) -- ++(0,-2.5) -| node[pos=.7,right,font=\footnotesize] {Optional} (verify.north);
 \draw[->,dashed] (referral) -- node[above,font=\footnotesize] {Optional} (verify);
+\node[box] (campaign) at (10.6,-4.5) {FOSPrize\\Growth campaign};
+\draw[->,dashed] (campaign) -- node[above,font=\footnotesize] {Origin 6} (verify);
 \end{tikzpicture}
-\caption{Public signature delivery is separate from on-chain verification. FOSNFT reserves and caller gas serve different purposes.}
+\caption{Public signature delivery is separate from on-chain verification. FOSNFTV3 reserves and caller gas serve different purposes.}
 \end{figure}
 ```
 '''
@@ -114,7 +122,7 @@ lifecycle = r'''
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[box/.style={draw,rounded corners,align=center,text width=3.2cm,minimum height=1cm,font=\small},>=Stealth]
-\node[box] (close) at (0,0) {Final mint closes cycle\\Beacon commitment: +20};
+\node[box] (close) at (0,0) {Final mint closes cycle\\Beacon commitment: +100};
 \node[box] (next) at (5.3,0) {Next cycle opens\\Immediately};
 \node[box] (signature) at (0,-2.2) {Committed signature\\Published and eligible};
 \node[box] (final) at (5.3,-2.2) {Anyone finalizes\\Verify, select, allocate};
@@ -150,7 +158,7 @@ for section in sections:
 whitepaper += '''
 # Governance, Risks, and Eligibility
 
-Supported owner powers, stored cycle settings, and deployment-fixed values must be distinguished. Referral prices and split rates are configurable. Verify registry permissions, manual issuance, read interfaces, and revocation must be checked against the verified ABI separately from the current certifyFromContract integrations. ProcessorV2 fixes the beacon public key and seven-day refund delay at deployment, while cycle configuration must be read for the actual cycle. Independent audits, administrative key protections, and deployment evidence require their own published support.
+A dedicated pricing wallet updates ETH prices within the limits in this paper. Ownership transfers in two steps, with a proposal from the current owner and acceptance by the new wallet. Verify permissions, manual issuance, reads, and revocation follow the deployed registry ABI. `ProcessorV3` fixes the beacon public key and seven-day refund delay at deployment. Stored settings govern each cycle. The growth campaign locks admin wallets, free positions, and collection configuration for its duration.
 
 Users face contract, wallet, network, public-beacon availability, service-operation, ETH volatility, and regulatory risks. An informational interface does not guarantee contract correctness, transaction completion, allocations, resale liquidity, or financial returns. Funds enter contracts and remain subject to their accounting and state transitions.
 
@@ -161,14 +169,14 @@ The project access policy requires age 18 or older and excludes the United State
 | Event | Documented behavior |
 | :--- | :--- |
 | Ordinary mint has incorrect value | Contract exact-price checks reject it |
-| Free position has insufficient funding | Mint cannot advance until FOSNFT is funded; ordinary paid value cannot bypass it |
+| Free position has insufficient funding | Mint cannot advance until FOSNFTV3 is funded; ordinary paid value cannot bypass it |
 | Future beacon is not published | Cycle remains pending; later delivery can retry |
 | Invalid or early signature | On-chain verification/time checks reject finalization |
 | Keeper stops or lacks gas | Another caller can submit the same eligible signature and pay its own gas |
 | Caller loses a finalization race | Refresh terminal state; an already submitted stale transaction may revert and consume gas |
 | Closed cycle remains unfinalized for seven days | Anyone can explicitly request contribution refunds under the contract checks |
 | Refund races with finalization | First valid confirmed terminal transition governs; the incompatible operation is rejected |
-| Recipient rejects ETH | Liability remains recorded for claim() |
+| Recipient rejects ETH | Cycle liabilities remain recorded for `claim()`. Growth campaign liabilities remain assigned to the original recipient, who can withdraw. Anyone can retry sending to that recipient. |
 | Referral registration has no referrer | Full initial or upgrade payment is the administrative allocation; this does not mean a transfer to one wallet |
 | Authenticity registration is revoked | Record existence does not establish current validity; consult the verified registry read interface |
 
@@ -177,14 +185,14 @@ The project access policy requires age 18 or older and excludes the United State
 | Term | Meaning |
 | :--- | :--- |
 | Cycle | Collection-scoped mint records with stored configuration and independent completion state |
-| drand evmnet | Public threshold-BLS beacon used by the supplied ProcessorV2 configuration |
+| drand evmnet | Public threshold-BLS beacon used by `ProcessorV3` |
 | Beacon commitment | Future drand round stored when a cycle closes |
 | Finalization | Public submission and verification of the eligible signature followed by selection and allocations |
 | Weight | Number of selection entries assigned to a mint record; the first 100 have two entries each and the other 400 have one, giving 600 weighted entries; all copies of a selected record are removed so each record is selected at most once |
-| Free position | Zero purchase value for the user, gas still applies, and FOSNFT supplies the full contribution |
+| Free position | Zero purchase value for the user, gas still applies, and FOSNFTV3 supplies the full contribution |
 | Contribution refund | Terminal return of per-position pool funding after the seven-day eligibility delay |
 | Deferred claim | Recorded ETH liability after a direct transfer fails |
-| Verify registration | Current FOSNFT and Referral integrations call certifyFromContract to record authenticity without a second NFT; manual issuance requires separate ABI verification |
+| Verify registration | `FOSNFTV3` and `ReferralV3` call `certifyFromContract` to record authenticity without a second NFT; manual issuance requires separate ABI verification |
 
 # References
 
@@ -216,7 +224,7 @@ subprocess.run([
     '-V', 'mainfont=DejaVu Serif', '-V', 'monofont=DejaVu Sans Mono',
     '-M', 'title=FOS: The Digital Collectibles and Allocation Protocol',
     '-M', 'subtitle=Robinhood Chain / drand evmnet / Public Finalization and Recovery',
-    '-M', 'author=FOS Project Documentation', '-M', 'date=November 15, 2026',
+    '-M', 'author=FOS Project Documentation', '-M', 'date=December 1, 2026',
     '-o', str(ROOT/'whitepaper/whitepaper.tex'),
 ], check=True)
 p = ROOT/'whitepaper/whitepaper.tex'
@@ -226,5 +234,18 @@ tex = p.read_text().replace('\\begin{document}',
     '\\setcounter{tocdepth}{1}\n\\emergencystretch=3em\n\\begin{document}')
 tex = tex.replace('\\tableofcontents', '\\tableofcontents\n\\clearpage')
 tex = tex.replace('\\setcounter{tocdepth}{2}', '\\setcounter{tocdepth}{1}')
+# Give unbreakable addresses and origin identifiers room in the PDF tables.
+def size_table(text, heading, widths):
+    header = text.index(heading + '\n')
+    start = text.rindex(r'\begin{longtable}', 0, header)
+    table_start = text[start:header]
+    sizes = iter(widths)
+    table_start, count = re.subn(r'\\real\{[\d.]+\}', lambda _: rf'\real{{{next(sizes)}}}', table_start)
+    assert count == len(widths), heading
+    return text[:start] + table_start + text[header:]
+
+
+tex = size_table(tex, 'Address on Robinhood Chain', ['0.18', '0.26', '0.56'])
+tex = size_table(tex, 'Certified purchaser', ['0.22', '0.23', '0.30', '0.25'])
 p.write_text('% Generated from canonical MDX by scripts/generate-doc-artifacts.py.\n' + tex)
 print('Generated current LaTeX, AI reference, whitepaper Markdown, and consolidated documentation.')

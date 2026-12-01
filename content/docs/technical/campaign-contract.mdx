@@ -1,26 +1,50 @@
 ---
-title: Campaign & Leaderboard Design
-description: Planned growth incentives and constraints on available admin funding
+title: Campaign Contract
+description: FOSPrize scoring, funding, milestone accounting, and settlement
 ---
 
-# Campaign & Leaderboard Design
+# Campaign Contract
 
-The roadmap describes a separate growth campaign targeting 5,000 users, a 30-day window, milestones $20k/$50k/$100k/$200k/$500k/$1M/$2M, and 50/30/20 allocations to the top three leaderboard accounts. The supplied specification does not supply a campaign ABI, deployment, automatic activation proof, or funded milestone state. Those remain design targets rather than live guarantees.
+`FOSPrize` is deployed on Robinhood Chain (4663) with fixed growth campaign rules. The 30-day campaign starts automatically when the eligible user count reaches **5,000 wallets**. See the [contract address and explorer](/docs/technical/smart-contracts).
 
-## Funding boundary
+## Start and scoring
 
-Only available admin funds may be committed to a campaign. The administrative allocation is an accounting share distinct from its configured receiving wallet. The referral administrative allocation varies with the direct referrer's active nominal $2/$5/$10 plan (50%/40%/18%), or 100% without a referrer. FOSNFT retains collection-specific admin fees (5%/3%/2%) but must reserve funding for remaining free positions. Neither ProcessorV2 pools nor deferred user payments may be redirected as campaign revenue.
+Deployer, keeper, and contract admin wallets receive no points and are excluded from the user count. A counted user is an eligible wallet with at least one point. The transaction that starts the campaign contributes neither points nor funds to the campaign. Everyone starts with zero campaign points.
 
-The supplied summary does not establish automatic routing to a campaign vault. Publish that adapter/funding implementation before treating it as active.
+Buddy, Samurai, and Noble mints award 2, 4, and 6 points respectively, including gas-only mints. On initial registration, the buyer and their direct referrer each receive 1, 2, or 3 points for a $2, $5, or $10 plan respectively. An upgrade awards only the buyer the difference between the two plans’ point values. The direct referrer receives no upgrade points. Ties go to the wallet that reached the tied score first. Points do not guarantee an allocation.
 
-## Required campaign specification
+## Funding and milestones
 
-Confirm the user-count source, activation authority/date, funding window, incremental versus cumulative milestone funding, unique snapshots, tie-break rules, rounding, claim eligibility, and recovery behavior. A dollar milestone table is arithmetic, not evidence that funds exist. Do not allocate the same funded balance again at multiple milestones.
+Initial funding is the nominal equivalent of **$1,000 in ETH**. During the campaign, admin fees from paid mints and the administrative allocation from referral plan payments flow into the campaign. Cycle pools and deferred user transfers stay outside campaign funding.
 
-## Leaderboard
+Milestones are based on cumulative campaign receipts. ETH thresholds were fixed at deployment using **$1,653.49 per ETH**. The ETH amounts below are rounded for display.
 
-Application/indexer scoring is valid direct referral registration +1 to the direct referrer, referral upgrade 0, Buddy mint +2, Samurai mint +4, and Noble mint +6. Mint points include gas-only positions. Count successful activity once; apply UTC boundaries to daily and weekly periods. Publish the exact weekly cutoff, snapshot, and tie-break rules for the campaign.
+| Total campaign receipts | ETH |
+| :--- | ---: |
+| $1,000 | 0.6048 |
+| $2,000 | 1.2096 |
+| $5,000 | 3.0239 |
+| $10,000 | 6.0478 |
+| $20,000 | 12.0956 |
+| $50,000 | 30.2391 |
+| $100,000 | 60.4781 |
+| $200,000 | 120.9563 |
+| $500,000 | 302.3907 |
+| $1,000,000 | 604.7814 |
+| $2,000,000 | 1,209.5628 |
 
-The supplied summary provides `referralCount` and `purchaseCount`; those counters do not establish an on-chain global ranking, time-window attribution, or campaign settlement. Campaign eligibility, snapshots, tie-breaks and funded allocations follow separately published campaign rules. Points do not guarantee an allocation.
+At a milestone, the unpaid amount is split **50%, 30%, and 20%** among the current first, second, and third ranked wallets. The first distribution requires all three wallets to have at least **10 campaign points each**. When a rank has no eligible recipient, its share carries forward to the next distribution.
 
-The campaign is separate from the collection cycle's 17-record selection. Its planned three-account 50/30/20 split must not be confused with the cycle's 1/6/10 collectible groups. See [Growth Campaign](/docs/campaigns/growth).
+## Settlement and deferred transfers
+
+At the end of 30 days, the remaining distributable balance goes to the top three in the same proportions. With two eligible recipients, the balance is split in the ratio **50:30**. One eligible recipient receives the full balance. If nobody qualifies, the balance returns to the deployer.
+
+A failed transfer stays recorded indefinitely for the original recipient. That recipient can withdraw it, and anyone can retry the transfer to the same recipient. Campaign recipients receive a Verify certificate with origin code `6`.
+
+## Contract permissions
+
+The deployer can recover only the initial principal, and only once six months have elapsed since deployment without the campaign starting. During the campaign, admin wallets, free positions, and collection settings are locked. The owner has no withdrawal path for campaign funds. [Pricing limits](/docs/market-insights/economics) also apply throughout the campaign.
+
+## Integration and indexing
+
+Verify failures do not block minting or registration. A failed report to `FOSPrize` does not revert either transaction. Count each successful scoring event once and use UTC boundaries for daily and weekly application/indexer views. Campaign ranking and distributions follow the on-chain state. Read the verified ABI before integrating campaign calls. See [Leaderboard](/docs/leaderboard).

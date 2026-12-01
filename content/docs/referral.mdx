@@ -5,7 +5,7 @@ description: Three referral plans, direct-referrer splits, upgrades, and claims
 
 # Referral Program
 
-Referral is independent of NFT purchases and cycle allocations. Each wallet registers once with a plan and, optionally, an existing registered direct referrer.
+`ReferralV3` is independent of NFT purchases and cycle allocations. Each wallet registers once with a plan and, optionally, an existing registered direct referrer.
 
 ## Plans and payment splits
 
@@ -15,21 +15,25 @@ Referral is independent of NFT purchases and cycle allocations. Each wallet regi
 | $5 plan | 60% | 40% |
 | $10 plan | 82% | 18% |
 
-The **referrer's own active plan at payment time** determines the split, for both registration and upgrades. The buyer's plan determines the payment amount, not the commission percentage. Without a referrer, 100% is the administrative allocation. This allocation is an accounting share, the amount remaining after the direct-referral commission; it does not mean the complete allocation is transferred to one wallet. Dollar labels are nominal plan names, not ETH conversion quotes; exact payment is the configured ETH price.
+The **referrer's own active plan at payment time** determines the split, for both registration and upgrades. The buyer's plan determines the payment amount, not the commission percentage. Without a referrer, 100% is the administrative allocation. This allocation is an accounting share, the amount remaining after the direct-referral commission; it does not mean the complete allocation is transferred to one wallet. The plan USD targets are $2, $5, and $10. A dedicated pricing wallet automatically updates the contract’s ETH prices based on the market price of ETH. The owner does not hold this pricing role. Each price can change at most once per day, by up to 10% per change, and must stay within 25% to 400% of its deployment-day ETH price. During the growth campaign, each price must also stay within 20% of its ETH price when the campaign started. The exact transaction amount is determined by the ETH price stored in the contract.
 
 ## Register and share
 
-Call `register(address referrer, uint256 tier)` with tier **2**, **5**, or **10** and exact configured payment. The referrer must already be registered and cannot be the registering wallet. Use the zero address to register without a referrer. The wallet address identifies the referral link; `referredBy` records the direct referrer permanently. A registration with a referrer increases that referrer's `referralCount` by one.
+Call `register` with tier **2**, **5**, or **10** and exact configured payment. The referrer must already be registered and cannot be the registering wallet. Use the zero address to register without a referrer. The wallet address identifies the referral link; `referredBy` records the direct referrer permanently. A registration with a referrer increases that referrer's `referralCount` by one.
 
 ## Upgrade by paying the difference
 
-Registered users may call `upgrade(uint256 newTier)` to move 2→5, 2→10, or 5→10. Downgrades and registering the same wallet again are prohibited.
+Registered users may call `upgrade` to move 2→5, 2→10, or 5→10. Downgrades and registering the same wallet again are prohibited.
 
 ```text
 cost = tierPrice[newTier] - tierPrice[oldTier]
 ```
 
 Read `getUpgradeCost` and the current prices before submitting. Nominal differences are $3, $8, and $5 respectively; actual payment uses the current configured ETH difference. The upgrade is split with the **same original direct referrer**. Without one, the full upgrade payment is the administrative allocation.
+
+## Referral points
+
+Buddy, Samurai, and Noble mints award 2, 4, and 6 points respectively, including gas-only mints. On initial registration, the buyer and their direct referrer each receive 1, 2, or 3 points for a $2, $5, or $10 plan respectively. An upgrade awards only the buyer the difference between the two plans’ point values. The direct referrer receives no upgrade points. Deployer, keeper, and contract admin wallets receive no points and are excluded from the user count. A counted user is an eligible wallet with at least one point.
 
 ## Example
 
@@ -50,8 +54,8 @@ The contract attempts direct ETH payment to the referrer. If that transfer fails
 
 ## Configuration and risk
 
-The owner can change plan prices, commission basis points, the admin wallet, and the Verify connection. Price ordering must remain `price(2) < price(5) < price(10)`. Initial documented rates are 5000, 6000, and 8200 basis points out of 10000. Read current settings rather than assuming those values are globally immutable.
+Ownership transfers in two steps. The current owner proposes the new wallet, and that wallet accepts. The pricing wallet maintains strictly ordered ETH prices for the three plans. The admin wallet is locked during the growth campaign. Verify failures do not block minting or registration. A failed report to `FOSPrize` does not revert either transaction.
 
-Campaign funding is limited to genuinely available funds after reserved contributions and liabilities. Referral activity and commissions are not guaranteed. Referral participation and any tax obligations remain the user's responsibility. Payments depend on actual direct-referral activity and do not guarantee income.
+During the growth campaign, the administrative allocation funds `FOSPrize`. Referral payments depend on direct-referral activity. Any applicable tax obligations remain the user’s responsibility.
 
 See [Referral Contract](/docs/technical/referral-contract) and [Verify](/docs/technical/verification-contract).

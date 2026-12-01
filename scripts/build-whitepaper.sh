@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 python3 scripts/generate-doc-artifacts.py
 cd whitepaper
 # Stable metadata for this dated edition; repeated builds are reproducible.
-export SOURCE_DATE_EPOCH=1794700800
+export SOURCE_DATE_EPOCH=1796083200
 export FORCE_SOURCE_DATE=1
 for pass in 1 2 3; do
   xelatex -interaction=nonstopmode -halt-on-error -no-shell-escape whitepaper.tex > /tmp/fos-whitepaper-build.log 2>&1 || {

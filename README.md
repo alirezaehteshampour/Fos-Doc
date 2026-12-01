@@ -6,9 +6,13 @@ Professional documentation site for the FOS blockchain platform, built with [Fum
 
 ## Current project specification
 
-User-facing FOS contracts use **Robinhood Chain** (mainnet 4663; testnet 46630). **ProcessorV2** verifies **drand evmnet** signatures on-chain. The protocol specification uses 500 mint positions, 17 selected mint records, recurring gas-only positions 10, 100, 200, 300 and 400, and double weight for positions 1–100 (600 weighted entries). Finalization is public; closed, unfinalized cycles become eligible for pool-contribution refunds after seven days. Actual stored cycle settings control execution. Referrals use $2/$5/$10 plans, 50%/60%/82% direct-referrer shares, and price-difference upgrades.
+The launch contracts `ProcessorV3`, `FOSNFTV3`, `ReferralV3`, `FOSPrize`, and Verify operate on Robinhood Chain (chain ID 4663). See the [contract overview](content/docs/technical/smart-contracts.mdx) for addresses and Blockscout links.
 
-The current PDF is `public/whitepaper.pdf`; its complete editable source is `whitepaper/whitepaper.tex`. The public whitepaper page offers only the current PDF. See [build instructions](whitepaper/README.md), [implementation summary](docs/specifications/processor-v2.md), and [operations](content/docs/technical/operations.mdx). This repository does not contain the deployed Solidity, keeper, or main transaction app.
+The public collection settings are 500 mint positions, 17 selected mint records in groups of 1, 6, and 10, gas-only positions 10, 100, 200, 300 and 400, and double weight for positions 1–100 (600 weighted entries). Stored cycle settings control execution. Cycle closure immediately opens the next cycle, commits to drand round plus 100, and normally precedes finalization by about 5 minutes. The keeper checks every 8 seconds. The app attempts mint-assisted finalization from 6.5 minutes and shows manual finalization from 7 minutes when the signature is available. Anyone can submit the committed signature when the on-chain conditions pass. Closed, unfinalized cycles are eligible for pool-contribution refunds after seven days.
+
+The [growth campaign](content/docs/campaigns/growth.mdx) starts automatically at 5,000 eligible wallets and lasts 30 days. The [referral plans](content/docs/referral.mdx) target $2/$5/$10 and keep the original direct referrer on price-difference upgrades.
+
+The current PDF is `public/whitepaper.pdf`; its build sources are `whitepaper/whitepaper.md` and `whitepaper/whitepaper.tex`. The public whitepaper page offers only the current PDF. See [build instructions](whitepaper/README.md), [implementation summary](docs/specifications/processor-v3.md), and [operations](content/docs/technical/operations.mdx). This repository does not contain the deployed Solidity, keeper, or main transaction app.
 
 ## ✨ Features
 
@@ -190,7 +194,7 @@ Edit the gradient colors in:
 | `npm run docs:generate` | Refresh AI knowledge, consolidated docs, and LaTeX from current MDX |
 | `npm run whitepaper:build` | Generate artifacts and compile the current PDF |
 | `npm run docs:check` | Check links, economics, PDF content, research citations, and AI freshness |
-| `npm run deployment:check -- URL` | Validate the running documentation mount, assets, PDF response, and removed-history routes |
+| `npm run deployment:check -- URL` | Validate the running documentation mount, assets, PDF response, and public whitepaper route |
 
 ---
 
@@ -219,7 +223,7 @@ For issues or questions, contact the FOS development team.
 
 Follow the original product-language convention in [docs/terminology.md](docs/terminology.md). Public prose uses Fos Digital Collectible, promotional distribution, recipient, allocation, loyalty reward, and cycle. Keep exact contract identifiers and the underlying mechanics accurate. `npm run docs:check` guards against newly introduced restricted vocabulary.
 
-Edit canonical pages under `content/docs`, then run `npm run whitepaper:build`, `npm run docs:check`, `npm run lint`, and `npm run build`. Python 3, Pandoc, XeLaTeX, and DejaVu fonts are required to regenerate the paper and are available in the prepared cloud environment. Node deployments use the committed PDF and AI reference; they do not need TeX installed. Inter is vendored with its OFL license, so site builds require no Google Fonts download. Prior editions remain in Git history; historical pages and PDF downloads are not included in the site.
+Edit canonical pages under `content/docs`, then run `npm run whitepaper:build`, `npm run docs:check`, `node scripts/check-chat.mjs`, `npm run lint`, and `npm run build`. Python 3, Pandoc, XeLaTeX, and DejaVu fonts are required to regenerate the paper and are available in the prepared cloud environment. Node deployments use the committed PDF and AI reference; they do not need TeX installed. Inter is vendored with its OFL license, so site builds require no Google Fonts download. Prior editions remain in Git history; historical pages and PDF downloads are not included in the site.
 
 All preparation was performed in the cloud checkout. Existing cloud tasks are isolated; use their checkout without creating a Git worktree unless explicitly requested.
 

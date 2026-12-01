@@ -2,16 +2,17 @@
 
 # FOS Protocol Overview
 
-FOS offers **Fos Digital Collectibles** with protocol-defined **promotional distributions**, independent single-level referral plans, and optional authenticity certificates on **Robinhood Chain**. ProcessorV2 verifies the committed **drand evmnet** signature on-chain and deterministically selects eligible mint records.
+FOS offers **Fos Digital Collectibles** with protocol-defined **promotional distributions**, independent single-level referral plans, and optional authenticity certificates on **Robinhood Chain** (4663). `ProcessorV3` verifies the committed **drand evmnet** signature on-chain and deterministically selects eligible mint records.
 
 ## Components
 
 | Component | Responsibility |
 | :--- | :--- |
-| FOSNFT | Mint collectibles, retain admin fees, and fund free positions |
-| ProcessorV2 | Store cycles, verify beacon signatures, select records, and process allocations or eligible refunds |
-| Referral | Register users, maintain their fixed direct referrer, and process plans and upgrades |
-| Verify | Record authenticity without a second NFT in current FOSNFT and Referral integrations |
+| `FOSNFTV3` | Mint collectibles, route admin fees, and fund free positions |
+| `ProcessorV3` | Store cycles, verify beacon signatures, select records, and process allocations or eligible refunds |
+| `ReferralV3` | Register users, maintain their fixed direct referrer, and process plans and upgrades |
+| `FOSPrize` | Count eligible wallets, track growth campaign points, and distribute campaign funds |
+| Verify | Register authenticity for eligible mints, initial referral registrations, and campaign allocations |
 
 The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 
@@ -25,13 +26,13 @@ The protocol cycle specification uses 500 mint positions, 17 selected mint recor
 
 Dollar labels are product examples. Contract payments, contributions, allocations, and refunds use native ETH at the configured prices, with integer rounding. Read the selected cycle's settings before signing.
 
-Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle. The first 100 mint records have two selection entries each; the other 400 have one, creating 600 weighted entries. After a record is selected, all copies of that record are removed. Each record can be selected once, while different records belonging to one wallet can receive separate allocations. Double weight does not guarantee selection or exactly double the final inclusion probability.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. `FOSNFTV3` supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient `FOSNFTV3` funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle. The first 100 mint records have two selection entries each; the other 400 have one, creating 600 weighted entries. After a record is selected, all copies of that record are removed. Each record can be selected once, while different records belonging to one wallet can receive separate allocations. Double weight does not guarantee selection or exactly double the final inclusion probability.
 
 The first selected record receives 50% of the pool, six receive 5% each, and ten receive 2% each. Rounding residue goes to the primary recipient. Failed direct transfers remain owed through `pendingWithdrawals` and `claim()`.
 
 ## Cycle completion
 
-The final mint closes the cycle and commits to a future drand beacon 20 rounds ahead. The next cycle opens immediately. Once the signature is published and eligible, anyone can finalize the closed cycle. The keeper normally submits it; the main app also supports mint-assisted and public user finalization. A closed, unfinalized cycle becomes eligible for pool-contribution refunds after seven days. See [complete mechanics](/docs/protocol/mechanics).
+The last mint closes its cycle and opens the next immediately. Finalization is a separate transaction. At closure, the cycle commits to the current drand round plus 100. With three-second beacons, finalization normally occurs about 5 minutes after closure. The keeper checks every 8 seconds. From 6.5 minutes after closure the app attempts finalization with a mint, and from 7 minutes it offers manual finalization when the exact signature is available. Anyone can submit the committed signature once the contract’s time and state checks pass. The contract verifies the BLS signature on-chain. A closed, unfinalized cycle becomes eligible for pool-contribution refunds after seven days. See [complete mechanics](/docs/protocol/mechanics).
 
 ## Referral plans
 
@@ -43,13 +44,15 @@ The final mint closes the cycle and commits to a future drand beacon 20 rounds a
 
 The referrer's own plan at payment time sets the percentage for registration and upgrades. The buyer's selected plan determines the payment amount. Without a direct referrer, 100% of the payment is the administrative allocation. This does not mean the complete allocation is transferred to one wallet. Upgrades 2→5, 2→10, and 5→10 pay the current configured price difference and keep the original referrer. Referral plans do not alter collectible selection weights.
 
-The administrative allocation varies with the direct referrer’s active nominal $2, $5 or $10 plan: 50%, 40% or 18% of the payment, respectively, or 100% without a direct referrer. These are the amounts remaining after the direct-referral commission, not a statement that the complete allocation is transferred to one wallet. Campaign funding is limited to genuinely available funds after reserved contributions and liabilities.
+The administrative allocation varies with the direct referrer’s active nominal $2, $5 or $10 plan: 50%, 40% or 18% of the payment, respectively, or 100% without a direct referrer. These are the amounts remaining after the direct-referral commission, not a statement that the complete allocation is transferred to one wallet. During the growth campaign, this administrative allocation funds `FOSPrize`.
 
 ## References
 
 - [Networks and infrastructure](/docs/protocol/platform)
 - [Collection mechanics](/docs/protocol/mechanics)
 - [Referral](/docs/referral)
+- [Launch contract addresses](/docs/technical/smart-contracts)
+- [Growth campaign](/docs/campaigns/growth)
 - [Technical reference](/docs/technical)
 - [Operational funding](/docs/technical/operations)
 - [Roadmap](/docs/roadmap)
@@ -60,26 +63,19 @@ The contract descriptions follow the supplied implementation summaries. This doc
 
 ## Networks
 
-FOSNFT, ProcessorV2, Referral, and Verify interactions use **Robinhood Chain**. ProcessorV2 verifies a public **drand evmnet** beacon signature on Robinhood. Signature delivery uses ordinary public data retrieval followed by an on-chain transaction.
+The FOS launch contracts use **Robinhood Chain**, chain ID **4663**. See the [contract overview](/docs/technical/smart-contracts) for addresses and Blockscout links.
 
-| Network | Chain ID | Native currency | Role |
-| :--- | ---: | :--- | :--- |
-| Robinhood Chain | 4663 | ETH | User-facing project network |
-| Robinhood Chain Testnet | 46630 | Test ETH | Separate testing environment |
-
-Network IDs and currency are corroborated by the [mainnet registry](https://github.com/ethereum-lists/chains/blob/master/_data/chains/eip155-4663.json) and [testnet registry](https://github.com/ethereum-lists/chains/blob/master/_data/chains/eip155-46630.json). Registry metadata does not verify a particular FOS deployment.
-
-- Mainnet RPC: `https://rpc.mainnet.chain.robinhood.com`
-- Mainnet explorer: [Robinhood Chain Blockscout](https://robinhoodchain.blockscout.com)
-- Testnet RPC: `https://rpc.testnet.chain.robinhood.com/rpc`
-- Testnet explorer: [Robinhood testnet explorer](https://explorer.testnet.chain.robinhood.com)
+- Chain ID: `4663`
+- Native currency: ETH
+- RPC: `https://rpc.mainnet.chain.robinhood.com`
+- Explorer: [Robinhood Chain Blockscout](https://robinhoodchain.blockscout.com)
 - Network documentation: [Robinhood Chain](https://docs.robinhood.com/chain)
 
-Confirm `eth_chainId` and contract addresses for the selected environment before signing.
+Confirm `eth_chainId` and the contract address before signing.
 
 ## Public randomness
 
-The supplied ProcessorV2 configuration uses drand evmnet, with a beacon every three seconds and a deployment-fixed BLS public key. Closure records a future beacon 20 rounds ahead. A keeper, user, or independent client retrieves that exact signature from public drand infrastructure and submits it for on-chain verification. A delivery service cannot substitute its own random value. See [mechanics](/docs/protocol/mechanics).
+The final mint closes the active cycle and immediately opens the next. A separate transaction finalizes the closed cycle. At closure, the cycle commits to the current drand round plus 100. With three-second beacons, finalization normally occurs about 5 minutes after closure. The keeper checks every 8 seconds. From 6.5 minutes after closure the app attempts finalization with a mint, and from 7 minutes it offers manual finalization when the exact signature is available. Anyone can submit the committed signature once the contract’s time and state checks pass. The contract verifies the BLS signature on-chain. A delivery service cannot substitute its own random value. See [mechanics](/docs/protocol/mechanics).
 
 ## ETH pricing and gas
 
@@ -99,9 +95,11 @@ Distinguish active-cycle minting from closed cycles awaiting their committed bea
 
 ## Minting and configuration
 
-Call `buyAndMint(collectionType, tokenURI)` on FOSNFT on Robinhood Chain using the verified ABI. Only FOSNFT may register the resulting mint record and matching pool contribution in ProcessorV2. The current FOSNFT and Referral integrations record authenticity through `certifyFromContract` without minting a second NFT. FOSNFT submits `ORIGIN_LOTTERY`, its token ID and the purchaser. Initial Referral registration submits `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification in this path. Verify is a separate registry; its manual-issuance capabilities, read interfaces and revocation permissions must be checked against the verified registry ABI separately from these integration calls. Record existence does not establish current validity.
+Call `buyAndMint` with the collection and token URI on `FOSNFTV3` on Robinhood Chain using the verified ABI. Only `FOSNFTV3` may register the resulting mint record and matching pool contribution in `ProcessorV3`. The current `FOSNFTV3` and `ReferralV3` integrations record authenticity through `certifyFromContract` without minting a second NFT. `FOSNFTV3` submits `ORIGIN_LOTTERY`, its token ID and the purchaser. Initial `ReferralV3` registration submits `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification in this path. Verify is a separate registry; its manual-issuance capabilities, read interfaces and revocation permissions must be checked against the verified registry ABI separately from these integration calls. Record existence does not establish current validity.
 
 The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
+
+Ownership transfers in two steps. The current owner proposes the new wallet, and that wallet accepts. A cycle can hold at most 1,000 mint positions and must select at least one mint record. The token URI is limited to 256 bytes. Verify failures do not block minting or registration. A failed report to `FOSPrize` does not revert either transaction.
 
 ## Prices and accounting
 
@@ -118,23 +116,23 @@ adminCut = price * adminBps / 10000
 prizeShare = price - adminCut
 ```
 
-Admin fees remain in FOSNFT. The configured pool contribution goes to ProcessorV2. No further admin fee is deducted from recipient allocations.
+During the growth campaign, admin fees from paid mints fund `FOSPrize`. Outside that window, the mint contract retains the admin fee. The configured pool contribution goes to `ProcessorV3`. No further admin fee is deducted from recipient allocations.
 
 ## Free positions in every cycle
 
-Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. `FOSNFTV3` supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient `FOSNFTV3` funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
 
-Keep enough FOSNFT funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
+Keep enough `FOSNFTV3` funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
 
 ## Beacon commitment and cycle lifecycle
 
-FOS uses **drand evmnet**, a public threshold-BLS randomness beacon operated by the League of Entropy. The reported beacon interval is **3 seconds**. ProcessorV2 stores the beacon public key at deployment; it cannot be changed.
+FOS uses **drand evmnet**, a public threshold-BLS randomness beacon operated by the League of Entropy. The reported beacon interval is **3 seconds**. `ProcessorV3` stores the beacon public key at deployment; it cannot be changed.
 
 1. Each successful mint adds the next numbered position to the active cycle for its collection.
-2. The final position closes that cycle in the same transaction. ProcessorV2 commits to the current drand beacon round plus **20**, approximately **60 seconds** ahead at a three-second interval. That future signature is not available when the commitment is made.
+2. The final position closes that cycle in the same transaction. `ProcessorV3` commits to the current drand beacon round plus **100**, approximately **5 minutes** ahead at a three-second interval. That future signature is not available when the commitment is made.
 3. The next collection cycle opens **immediately**, while the closed cycle awaits finalization.
 4. After the committed beacon is published and its scheduled time has arrived, anyone can submit its signature through `finalizeDraw`.
-5. ProcessorV2 checks the signature on-chain against its fixed deployment public key, the exact committed beacon round, the scheduled time, and the cycle's terminal status. Invalid, early, repeated, or refunded-cycle finalization is rejected.
+5. `ProcessorV3` checks the BLS signature on-chain against its fixed deployment public key, the exact committed beacon round, the scheduled time, and the cycle's terminal status. Invalid, early, repeated, or refunded-cycle finalization is rejected.
 6. Successful finalization selects the eligible mint records and attempts their ETH allocations in that transaction. Rejected transfers become deferred claims.
 
 ## Selection weights and reproducibility
@@ -145,7 +143,7 @@ seed       = keccak256(randomness, collectionType, roundId)
 pick i     = keccak256(seed, i) mod remainingPoolSize
 ```
 
-These formulas describe the selection sequence, not a complete ABI or byte-encoding specification. Exact encodings, integer types, pool ordering, and removal order must match verified ProcessorV2 code when independently reproducing a result. Use the contract's public `selectWinners` function with its verified ABI where appropriate. The FOS hash of the signature must not be replaced by an API field without checking the contract's exact hash rule.
+These formulas describe the selection sequence, not a complete ABI or byte-encoding specification. Exact encodings, integer types, pool ordering, and removal order must match verified `ProcessorV3` code when independently reproducing a result. Use the contract's public `selectWinners` function with its verified ABI where appropriate. The FOS hash of the signature must not be replaced by an API field without checking the contract's exact hash rule.
 
 The first 100 mint records have two selection entries each; the other 400 have one, creating 600 weighted entries. After a record is selected, all copies of that record are removed. Each record can be selected once, while different records belonging to one wallet can receive separate allocations. Double weight does not guarantee selection or exactly double the final inclusion probability.
 
@@ -163,12 +161,12 @@ These are the protocol allocation groups; read the selected cycle’s stored set
 
 | Route | Availability and behavior |
 | :--- | :--- |
-| FOS keeper | Polls every 4 seconds, fetches the committed evmnet signature, and submits it when eligible; normal completion is approximately one minute after closure, not a deadline guarantee |
-| Mint-assisted finalization | After 90 seconds from closure, the app attempts to include eligible finalization with a user's mint; that user pays the additional gas |
-| Public app action | After 3 minutes from closure, the app exposes a finalization action when the exact signature is available; a connected user pays gas |
+| FOS keeper | Polls every 8 seconds, fetches the committed evmnet signature, and submits it when eligible; normal completion is approximately 5 minutes after closure, not a deadline guarantee |
+| Mint-assisted finalization | After 6.5 minutes from closure, the app attempts to include eligible finalization with a user's mint; that user pays the additional gas |
+| Public app action | After 7 minutes from closure, the app exposes a finalization action when the exact signature is available; a connected user pays gas |
 | Explorer or independent client | Anyone can call `finalizeDraw` with the correct signature using the verified ABI, as soon as the contract's beacon/time checks permit |
 
-The 90-second and three-minute thresholds are application behavior, not permission restrictions on the public contract function. They are measured from cycle closure. The app polls every 30 seconds while in the foreground, so the action can appear about 30 seconds after its threshold. An unconnected user is prompted to connect a wallet. If another caller completes the cycle first, refresh the state and hide the action; a stale transaction may revert and still consume gas.
+The app measures both thresholds from cycle closure. Independent callers can submit as soon as the contract checks pass. An unconnected user is prompted to connect a wallet. If another caller completes the cycle first, refresh the state and hide the action; a stale transaction may revert and still consume gas.
 
 For mint-assisted completion, signature-fetch or preparation errors fall back to an ordinary mint. The application must handle finalization races and failures without making an eligible ordinary mint depend on successful finalization. This behavior belongs to the main application; this documentation website does not implement wallet transactions.
 
@@ -188,7 +186,7 @@ See [contract processing](/docs/technical/allocation-contract), [application beh
 
 # Referral Program
 
-Referral is independent of NFT purchases and cycle allocations. Each wallet registers once with a plan and, optionally, an existing registered direct referrer.
+`ReferralV3` is independent of NFT purchases and cycle allocations. Each wallet registers once with a plan and, optionally, an existing registered direct referrer.
 
 ## Plans and payment splits
 
@@ -198,21 +196,25 @@ Referral is independent of NFT purchases and cycle allocations. Each wallet regi
 | $5 plan | 60% | 40% |
 | $10 plan | 82% | 18% |
 
-The **referrer's own active plan at payment time** determines the split, for both registration and upgrades. The buyer's plan determines the payment amount, not the commission percentage. Without a referrer, 100% is the administrative allocation. This allocation is an accounting share, the amount remaining after the direct-referral commission; it does not mean the complete allocation is transferred to one wallet. Dollar labels are nominal plan names, not ETH conversion quotes; exact payment is the configured ETH price.
+The **referrer's own active plan at payment time** determines the split, for both registration and upgrades. The buyer's plan determines the payment amount, not the commission percentage. Without a referrer, 100% is the administrative allocation. This allocation is an accounting share, the amount remaining after the direct-referral commission; it does not mean the complete allocation is transferred to one wallet. The plan USD targets are $2, $5, and $10. A dedicated pricing wallet automatically updates the contract’s ETH prices based on the market price of ETH. The owner does not hold this pricing role. Each price can change at most once per day, by up to 10% per change, and must stay within 25% to 400% of its deployment-day ETH price. During the growth campaign, each price must also stay within 20% of its ETH price when the campaign started. The exact transaction amount is determined by the ETH price stored in the contract.
 
 ## Register and share
 
-Call `register(address referrer, uint256 tier)` with tier **2**, **5**, or **10** and exact configured payment. The referrer must already be registered and cannot be the registering wallet. Use the zero address to register without a referrer. The wallet address identifies the referral link; `referredBy` records the direct referrer permanently. A registration with a referrer increases that referrer's `referralCount` by one.
+Call `register` with tier **2**, **5**, or **10** and exact configured payment. The referrer must already be registered and cannot be the registering wallet. Use the zero address to register without a referrer. The wallet address identifies the referral link; `referredBy` records the direct referrer permanently. A registration with a referrer increases that referrer's `referralCount` by one.
 
 ## Upgrade by paying the difference
 
-Registered users may call `upgrade(uint256 newTier)` to move 2→5, 2→10, or 5→10. Downgrades and registering the same wallet again are prohibited.
+Registered users may call `upgrade` to move 2→5, 2→10, or 5→10. Downgrades and registering the same wallet again are prohibited.
 
 ```text
 cost = tierPrice[newTier] - tierPrice[oldTier]
 ```
 
 Read `getUpgradeCost` and the current prices before submitting. Nominal differences are $3, $8, and $5 respectively; actual payment uses the current configured ETH difference. The upgrade is split with the **same original direct referrer**. Without one, the full upgrade payment is the administrative allocation.
+
+## Referral points
+
+Buddy, Samurai, and Noble mints award 2, 4, and 6 points respectively, including gas-only mints. On initial registration, the buyer and their direct referrer each receive 1, 2, or 3 points for a $2, $5, or $10 plan respectively. An upgrade awards only the buyer the difference between the two plans’ point values. The direct referrer receives no upgrade points. Deployer, keeper, and contract admin wallets receive no points and are excluded from the user count. A counted user is an eligible wallet with at least one point.
 
 ## Example
 
@@ -233,264 +235,99 @@ The contract attempts direct ETH payment to the referrer. If that transfer fails
 
 ## Configuration and risk
 
-The owner can change plan prices, commission basis points, the admin wallet, and the Verify connection. Price ordering must remain `price(2) < price(5) < price(10)`. Initial documented rates are 5000, 6000, and 8200 basis points out of 10000. Read current settings rather than assuming those values are globally immutable.
+Ownership transfers in two steps. The current owner proposes the new wallet, and that wallet accepts. The pricing wallet maintains strictly ordered ETH prices for the three plans. The admin wallet is locked during the growth campaign. Verify failures do not block minting or registration. A failed report to `FOSPrize` does not revert either transaction.
 
-Campaign funding is limited to genuinely available funds after reserved contributions and liabilities. Referral activity and commissions are not guaranteed. Referral participation and any tax obligations remain the user's responsibility. Payments depend on actual direct-referral activity and do not guarantee income.
+During the growth campaign, the administrative allocation funds `FOSPrize`. Referral payments depend on direct-referral activity. Any applicable tax obligations remain the user’s responsibility.
 
 See [Referral Contract](/docs/technical/referral-contract) and [Verify](/docs/technical/verification-contract).
 
-# Community & Growth
+# Community & Incentives
 
-## Recognition points
+Buddy, Samurai, and Noble mints award 2, 4, and 6 points respectively, including gas-only mints. On initial registration, the buyer and their direct referrer each receive 1, 2, or 3 points for a $2, $5, or $10 plan respectively. An upgrade awards only the buyer the difference between the two plans’ point values. The direct referrer receives no upgrade points. Deployer, keeper, and contract admin wallets receive no points and are excluded from the user count. A counted user is an eligible wallet with at least one point.
 
-| Action | Product score |
-| :--- | ---: |
-| Valid direct referral registration | +1 |
-| Buddy purchase | +2 |
-| Samurai purchase | +4 |
-| Noble purchase | +6 |
-
-Referral `referralCount` records direct registrations; `purchaseCount[user][type]` records collection activity. The final app/indexer must define the ranking period, free-position treatment, and tie-breaking. Referral upgrades change the plan and commission rate, not the number of direct registrations; no new upgrade-points rule is supplied.
-
-Points are recognition metrics and are distinct from collectible selection weight and referral commissions. Changing a referral plan does not change the first-five-position double-weight rule in a selection.
-
-## Genesis access
-
-The roadmap proposes social verification through X, Discord, YouTube, and Telegram, followed by a gas-only Genesis campaign for eligible wallets. Actual launch dates, quotas, proof format, and early-adopter benefits require campaign configuration. Genesis eligibility must not be confused with the two configured ordinary cycle positions that are free for the buyer.
+Points measure participation. Cycle selection weights and direct-referral commissions follow their own contract rules.
 
 ## Growth campaign
 
-The planned separate campaign targets 5,000 users and a 30-day window, with milestones and a top-three 50/30/20 split. Activation, funds, deployment, and snapshots are not verified by the supplied deployment evidence. Any funding must use available admin receipts after free-position reserves and deferred user liabilities, never ProcessorV2's cycle pool.
+`FOSPrize` starts the 30-day growth campaign automatically when the eligible wallet count reaches 5,000. Campaign points start at zero and the triggering transaction contributes neither points nor funds. Eligible admin receipts fund milestone allocations at a 50/30/20 split. Ties favor the wallet that first reached the tied score.
 
-See [Leaderboard](/docs/leaderboard), [Campaigns](/docs/campaigns), [campaign design](/docs/technical/campaign-contract), and the [16-phase roadmap](/docs/roadmap).
+See [Leaderboard](/docs/leaderboard), [Campaigns](/docs/campaigns), and the [growth campaign rules](/docs/campaigns/growth).
 
 # Leaderboard
 
-The FOS product scoring design recognizes valid direct referral registrations (+1), Buddy mints (+2), Samurai mints (+4), and Noble mints (+6), including gas-only mints.
+| Action | Buyer points | Direct referrer points |
+| :--- | ---: | ---: |
+| Buddy mint | 2 | 0 |
+| Samurai mint | 4 | 0 |
+| Noble mint | 6 | 0 |
+| Initial $2 plan | 1 | 1 |
+| Initial $5 plan | 2 | 2 |
+| Initial $10 plan | 3 | 3 |
+| Plan upgrade | Difference between the two plan point values | 0 |
 
-| Action | Points |
+Mint points include gas-only mints. A referral row awards direct referrer points only when the buyer registers with a direct referrer. Deployer, keeper, and contract admin wallets receive no points and are excluded from the user count. A counted user is an eligible wallet with at least one point.
+
+Daily and weekly application/indexer views use UTC boundaries. Campaign points start at zero when the [growth campaign](/docs/campaigns/growth) starts, and the triggering transaction is excluded. In a campaign tie, the wallet that reached the tied score first ranks higher. Points do not guarantee an allocation.
+
+# Growth Campaign
+
+`FOSPrize` is deployed on Robinhood Chain (4663) with fixed growth campaign rules. The 30-day campaign starts automatically when the eligible user count reaches **5,000 wallets**. Live campaign status is available from the [contract](/docs/technical/smart-contracts).
+
+## Start and scoring
+
+Deployer, keeper, and contract admin wallets receive no points and are excluded from the user count. A counted user is an eligible wallet with at least one point. The transaction that starts the campaign contributes neither points nor funds to the campaign. Everyone starts with zero campaign points.
+
+Buddy, Samurai, and Noble mints award 2, 4, and 6 points respectively, including gas-only mints. On initial registration, the buyer and their direct referrer each receive 1, 2, or 3 points for a $2, $5, or $10 plan respectively. An upgrade awards only the buyer the difference between the two plans’ point values. The direct referrer receives no upgrade points. Ties go to the wallet that reached the tied score first. Points do not guarantee an allocation.
+
+## Funding and milestones
+
+Initial funding is the nominal equivalent of **$1,000 in ETH**. During the campaign, admin fees from paid mints and the administrative allocation from referral plan payments flow into the campaign. Cycle pools and deferred user transfers stay outside campaign funding.
+
+Milestones are based on cumulative campaign receipts. ETH thresholds were fixed at deployment using **$1,653.49 per ETH**. The ETH amounts below are rounded for display.
+
+| Total campaign receipts | ETH |
 | :--- | ---: |
-| Valid direct referral registration | +1 |
-| Referral upgrade | 0 |
-| Buddy mint, paid or gas-only | +2 |
-| Samurai mint, paid or gas-only | +4 |
-| Noble mint, paid or gas-only | +6 |
+| $1,000 | 0.6048 |
+| $2,000 | 1.2096 |
+| $5,000 | 3.0239 |
+| $10,000 | 6.0478 |
+| $20,000 | 12.0956 |
+| $50,000 | 30.2391 |
+| $100,000 | 60.4781 |
+| $200,000 | 120.9563 |
+| $500,000 | 302.3907 |
+| $1,000,000 | 604.7814 |
+| $2,000,000 | 1,209.5628 |
 
-These are application/indexer scoring rules, not an on-chain global ranking. Count each successful mint once, including configured gas-only positions, and each valid direct registration once for its direct referrer. Referral upgrades add zero points. Use UTC boundaries for daily and weekly activity periods; publish the exact weekly cutoff and campaign snapshot rules before settlement.
+At a milestone, the unpaid amount is split **50%, 30%, and 20%** among the current first, second, and third ranked wallets. The first distribution requires all three wallets to have at least **10 campaign points each**. When a rank has no eligible recipient, its share carries forward to the next distribution.
 
-The contract summary describes `referralCount` and `purchaseCount[user][type]`. These counters alone do not establish a ranking API, time-window attribution, tie-breaking, or campaign eligibility. The application/indexer must apply the scoring rules consistently to confirmed activity and avoid duplicate counting.
+## Settlement and deferred transfers
 
-Campaign eligibility, snapshots, tie-breaks and funded allocations follow separately published campaign rules. Points do not guarantee an allocation.
+At the end of 30 days, the remaining distributable balance goes to the top three in the same proportions. With two eligible recipients, the balance is split in the ratio **50:30**. One eligible recipient receives the full balance. If nobody qualifies, the balance returns to the deployer.
 
-## Separate mechanisms
+A failed transfer stays recorded indefinitely for the original recipient. That recipient can withdraw it, and anyone can retry the transfer to the same recipient. Campaign recipients receive a Verify certificate with origin code `6`.
 
-- Referral plan level determines the share of future payments from direct referrals.
-- Collectible position determines 2× or 1× selection weight in a collection cycle.
-- Leaderboard points measure activity for recognition and any separately configured campaign.
+## Contract permissions
 
-None of these substitutes for another. A wallet may hold several cycle collectibles and receive multiple allocations through distinct collectibles; the leaderboard does not choose those recipients.
+The deployer can recover only the initial principal, and only once six months have elapsed since deployment without the campaign starting. During the campaign, admin wallets, free positions, and collection settings are locked. The owner has no withdrawal path for campaign funds. [Pricing limits](/docs/market-insights/economics) also apply throughout the campaign.
 
-## Planned growth campaign
-
-The roadmap describes top-three campaign allocations at funded milestones with a 50/30/20 split. The campaign remains a separate design whose deployment and funding are not confirmed by the supplied update. See [Growth Campaign](/docs/campaigns/growth) for targets and [technical constraints](/docs/technical/campaign-contract).
+See [Leaderboard](/docs/leaderboard) and [Campaign Contract](/docs/technical/campaign-contract).
 
 # Public Roadmap
 
-This is a development roadmap, not evidence that every feature has launched. The current core specification places user-facing contracts on Robinhood Chain, uses drand evmnet signatures verified by ProcessorV2, and provides three referral plans. Genesis/campaign contracts, launch status, and future features need separate deployment confirmation.
+## Community access
 
-## Phase 1 — Community Introduction & Whitelist Access Program
+See the [Whitelist](/docs/campaigns/whitelist) and [Free Mint](/docs/campaigns/free-mint) pages for Genesis participation rules.
 
-This phase focuses on onboarding the first members of the ecosystem and establishing a foundation of verified early supporters.
+## Public protocol
 
-- Launch of the official website and ecosystem overview
-- Introduction of the FOS Protocol across the community channels
-- Opening of the Whitelist Access Program for early adopters
-- Participation-based tasks designed to help users learn about the platform and engage with the community
-- Whitelisted users receive priority access to the next participation stage
+The launch contracts on Robinhood Chain (4663) support collectible minting, promotional distributions, direct referrals, and Verify authenticity records. Cycles use their stored settings, commit to future drand beacons when they close, and complete separately after on-chain verification. See the [protocol overview](/docs/protocol) and [contract addresses](/docs/technical/smart-contracts).
 
-The Whitelist is a contribution-based access layer, not a financial feature. It is designed to recognize genuine community participation rather than speculation.
+## Growth campaign
 
-## Phase 2 — Genesis Free-Mint Access (Whitelisted Users Only)
+The deployed `FOSPrize` contract starts its 30-day growth campaign automatically when the eligible user count reaches 5,000 wallets. A wallet counts once it has at least one point. Deployer, keeper, and contract admin wallets are excluded.
 
-Following the whitelist period, a dedicated Free-Mint Campaign is opened exclusively to verified members.
-
-- Whitelisted users may mint selected FOS Digital Collectibles
-- Participation requires network gas only (no protocol fee during this window)
-- Genesis assets and any ProcessorV2 cycle eligibility must follow the separately published campaign configuration
-- The objective of this phase is to reward early contributors and establish the first active user base
-
-This phase reinforces our principle of accessibility and loyalty recognition, while remaining fully aligned with the protocol's product-first architecture.
-
-## Phase 3 — Limited-Access Application Release (Stability Validation Stage)
-
-Before enabling full public access, the platform enters a restricted availability period.
-
-- The application is opened to a limited number of users
-- System performance, UX behavior, and contract execution are monitored
-- Feedback from real-world usage is incorporated
-- Technical and operational stability are validated
-
-Only after the protocol demonstrates reliability in this controlled environment does the platform proceed to full availability.
-
-## Phase 4 — Public Launch & Open Access
-
-After stability validation, the protocol becomes publicly accessible.
-
-- Full public access to the application
-- Ongoing onboarding of new participants
-- Continued growth through community-driven initiatives
-- Expansion of ecosystem transparency and engagement tools
-
-Cycles follow their stored settings and asynchronous randomness lifecycle. Authorized owner controls and public-beacon delivery operations remain part of the documented architecture.
-
-## Phase 5 — Growth Campaign (Activated at 5,000 Users)
-
-Once the ecosystem reaches 5,000 verified participants, the protocol activates a time-limited Growth Campaign Layer as defined in the technical and economic documentation.
-
-- The campaign operates for a predefined time window
-- A separately configured campaign may receive available admin funds after free-position reserves and deferred-user liabilities
-- Distributions occur based on milestone thresholds
-- Allocation follows a published structure and is tied to leaderboard performance and contribution ranking
-
-Participation in the campaign is optional, does not affect product purchase consideration, and remains strictly promotional in nature.
-
-## Phase 6 — FOS Lab: Innovation Playground
-
-FOS Lab is where new ideas are born, tested, and refined together with the community.
-
-This is a controlled experimental environment where we introduce and test new participation mechanics, new pool structures, and new interaction models — without affecting the stability of the live system.
-
-**What users get:**
-- Early access to experimental features
-- A safe testing space separate from the main platform
-- Opportunities to share feedback and influence feature development
-- A community-driven innovation loop
-
-FOS Lab is where ideas evolve into real features.
-
-## Phase 7 — Desktop Experience Upgrade
-
-FOS expands beyond mobile with a fully-optimized desktop experience designed for active users and long session interaction.
-
-**What users get:**
-- A redesigned interface for large screens
-- Enhanced navigation and workspace layout
-- Better visibility of cycles, history, and activity
-- A smoother, more efficient user workflow
-
-Whether you're on mobile or desktop, FOS delivers a consistent, high-quality experience.
-
-## Phase 8 — Expanded Wallet Support
-
-FOS becomes even more accessible by supporting a wider range of Web3 wallets.
-
-**What users get:**
-- Support for more browser and mobile wallets
-- WalletConnect integration for universal access
-- Smoother onboarding for new users
-- Future-ready design for smart-wallet standards
-
-Our goal is simple: use the wallet you like — and connect instantly.
-
-## Phase 9 — Multi-Chain Expansion
-
-FOS expands to compatible EVM networks through a security-first rollout strategy.
-
-**What users get:**
-- Access to FOS across multiple chains
-- Faster transaction options depending on network
-- Broader ecosystem participation
-- Seamless experience across supported networks
-
-Expansion follows a careful, audit-guided deployment path to ensure stability and trust.
-
-## Phase 10 — Dashboard V2: Transparency Reinvented
-
-Dashboard V2 introduces a new level of clarity, insight, and system visibility.
-
-**What users get:**
-- Deeper participation and engagement analytics
-- Clear contribution and cycle activity views
-- Historical timeline of ecosystem behavior
-- Real-time system and transaction insights
-
-Dashboard V2 strengthens our commitment to openness, fairness, and transparency.
-
-## Phase 11 — Advanced User Profile
-
-Built on the foundation of Dashboard V2, the Advanced User Profile transforms the wallet into a living participation identity.
-
-**What users get:**
-- Profile identity with optional avatar
-- Personal activity timeline
-- Participation footprint and engagement history
-- Non-financial reputation indicators
-
-Profiles reflect how users grow inside the ecosystem, not just what they hold.
-
-## Phase 12 — Priority Access Mode
-
-Active and committed users gain access to exclusive early-entry opportunities in selected cycles.
-
-**What users get:**
-- Early participation windows for top contributors
-- Access opportunities based on engagement and consistency
-- Recognition through participation effort — not entitlement
-- Occasional access to special pools and events
-
-This feature celebrates loyal members who help grow and support the ecosystem.
-
-## Phase 13 — Loyalty Framework
-
-A structured loyalty layer that acknowledges long-term participation and positive ecosystem behavior.
-
-**What users get:**
-- Progression based on engagement consistency
-- Recognition for holding collectibles
-- Participation-based milestones
-- Community-value alignment
-
-The loyalty framework is built on trust, contribution, and continuity.
-
-## Phase 14 — Time-Based Digital Collectibles
-
-Collectibles that evolve over time through progressive engagement and responsible holding behavior.
-
-**What users get:**
-- Unlockable attributes over time
-- Holding-based collectible progression
-- Optional transformation mechanics
-- A visual reflection of participation history
-
-Time becomes part of the collectible's story and identity.
-
-## Phase 15 — Missions & Group Participation Quests
-
-Participation becomes collaborative and goal-driven through personal and group missions.
-
-**Individual Missions:**
-- Engage across cycles
-- Complete activity milestones
-- Unlock progression achievements
-
-**Group (Squad) Missions:**
-- Team-based participation journeys
-- Shared targets and milestones
-- Cooperative progress experiences
-
-This transforms ecosystem participation into an interactive community adventure.
-
-## Phase 16 — Community Voting & Participation Governance
-
-A gradual introduction of responsible user-driven decision participation.
-
-**What users get:**
-- Voting on selected feature proposals
-- Participation-aligned voting conditions
-- Optional gated voting groups
-- Feedback-guided evolution of the ecosystem
-
-Governance is introduced thoughtfully — step-by-step, with stability first.
+The triggering transaction contributes neither points nor funds to the campaign. Campaign points start at zero. Paid mint admin fees and the administrative allocation from referral payments fund the campaign during the 30-day period. Milestone distributions use current campaign rankings and a 50%, 30%, and 20% split. See the [campaign rules and thresholds](/docs/campaigns/growth).
 
 # Policies & Risk Disclosures
 
@@ -506,9 +343,9 @@ The project access policy requires age 18 or older and excludes the United State
 
 ## Funds and authority
 
-The interface does not require user private keys. Smart contracts hold cycle pools, free-position reserves, and deferred liabilities. Referral owner settings and Verify issuer/revocation controls remain part of the system. ProcessorV2's drand public key and seven-day recovery delay are fixed at deployment. Stored cycle settings define each cycle; supported changes generally affect future cycles.
+The interface does not require user private keys. Smart contracts hold cycle pools, free-position reserves, and deferred liabilities. `ReferralV3` owner settings and Verify issuer/revocation controls remain part of the system. `ProcessorV3`'s drand public key and seven-day recovery delay are fixed at deployment. Stored cycle settings define each cycle; supported changes generally affect future cycles.
 
-No independent audit, complete ABI bundle, or verified deployment evidence is supplied by this documentation repository. Blockchain software, wallets, public beacon availability, RPC connectivity, and service operations carry risks.
+No independent audit, complete ABI bundle, or verified deployment evidence is published by this documentation repository. Blockchain software, wallets, public beacon availability, RPC connectivity, and service operations carry risks.
 
 ## Network fees and completion
 

@@ -16,7 +16,7 @@ description: Robinhood and drand evidence, product-fit hypotheses, and measurabl
 | ERC-721 specifies non-fungible ownership and transfers | ERC-721 standard [3] | Asset ownership and certificate status can be inspected separately |
 | drand implements threshold-signature verification and an EVM-compatible BN254 scheme | Cryptographic implementation [4] | Public signature verification is a documented protocol capability; FOS constructor settings still require verification |
 
-The supplied FOS summary specifies evmnet, three-second beacons, an immutable public key, and commitment to a beacon 20 rounds ahead. Those deployment details are project-supplied information; upstream protocol code does not independently confirm them. Direct public-beacon API access and deployed FOS code were not verified in this review.
+FOS uses drand evmnet with three-second beacons, a deployment-fixed BLS public key, and a commitment to a beacon 100 rounds ahead of cycle closure. See [platform infrastructure](/docs/protocol/platform) and the [launch contract overview](/docs/technical/smart-contracts) for FOS deployment details.
 
 ## User segments and product fit
 
@@ -31,9 +31,9 @@ These segments are product-fit hypotheses. Network registries, standards, and cr
 
 ## Accessibility and sustainability
 
-Nominal collection labels are $3, $13, and $25; actual amounts use configured ETH prices. The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values. A cycle contains 495 paid positions and five gas-only positions, or 1% of positions. FOSNFT pays the full contribution for each gas-only position.
+Nominal collection labels are $3, $13, and $25; actual amounts use configured ETH prices. The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values. A cycle contains 495 paid positions and five gas-only positions, or 1% of positions. `FOSNFTV3` pays the full contribution for each gas-only position.
 
-Pool fractions per paid mint are 95%, 97%, and 98%. These are accounting shares, not individual returns. Paid inflow equals the cycle pool plus net reserve increase. A positive full-cycle net reserve increase does not guarantee enough cash at the next free position. FOSNFT must hold the required contribution when each free position is reached. Existing liabilities, reserve protection, gas and operating needs remain separate. See [economics](/docs/market-insights/economics).
+Pool fractions per paid mint are 95%, 97%, and 98%. These are accounting shares, not individual returns. Outside the growth campaign, paid inflow equals the cycle pool plus net reserve increase. A positive full-cycle net reserve increase does not guarantee enough cash at the next free position. `FOSNFTV3` must hold the required contribution when each free position is reached. Existing liabilities, reserve protection, gas and operating needs remain separate. See [economics](/docs/market-insights/economics).
 
 ## Comparative criteria
 

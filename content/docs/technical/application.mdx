@@ -9,21 +9,23 @@ The wallet transaction application and its keeper are separate from this documen
 
 ## Wallet and minting
 
-1. Confirm Robinhood chain ID: mainnet 4663 or testnet 46630. Use the matching verified addresses.
+1. Confirm Robinhood Chain ID 4663 and match the [launch addresses](/docs/technical/smart-contracts).
 2. Read the selected collection's active cycle, stored capacity, next position, and exact ETH purchase value.
-3. Display zero purchase value at positions 10, 100, 200, 300 and 400 under the protocol specification, plus gas. If FOSNFT reserves are insufficient, explain that the contract needs funding; paying the ordinary price cannot bypass the position.
-4. Submit the normal FOSNFT mint call using its verified ABI. Refresh state after a receipt and handle next-position races.
-5. At the final position, show that the cycle closed and its future beacon was committed. The next cycle is immediately open; completion of the closed cycle is a separate action.
+3. Display zero purchase value at positions 10, 100, 200, 300 and 400 under the protocol specification, plus gas. If `FOSNFTV3` reserves are insufficient, explain that the contract needs funding; paying the ordinary price cannot bypass the position.
+4. Submit the normal `FOSNFTV3` mint call using its verified ABI. Refresh state after a receipt and handle next-position races.
+5. At the final position the cycle closes, commits to the current drand round plus 100, and immediately opens the next cycle. The keeper checks every 8 seconds. At three seconds per beacon, separate finalization normally occurs about 5 minutes after closure.
+
+A cycle can hold at most 1,000 mint positions and must select at least one mint record. The token URI is limited to 256 bytes. Verify failures do not block minting or registration. A failed report to `FOSPrize` does not revert either transaction.
 
 ## Mint-assisted finalization
 
-After 90 seconds from cycle closure, the app attempts to retrieve the eligible committed signature and include finalization with a user's mint. Explain any additional gas before signing. Signature-fetch, preparation, race, or completion failures must fall back safely so a valid ordinary mint can still proceed. Do not present successful finalization as guaranteed by a successful ordinary mint.
+After 6.5 minutes from cycle closure, the app attempts to retrieve the eligible committed signature and include finalization with a user's mint. Explain any additional gas before signing. Signature-fetch, preparation, race, or completion failures must fall back safely so a valid ordinary mint can still proceed. Do not present successful finalization as guaranteed by a successful ordinary mint.
 
 ## Public finalization action
 
-After three minutes from closure, show the action only when the exact signature is available. Poll every 30 seconds while the page is in the foreground, and refresh on return. A user without a connected wallet is prompted to connect. After another caller or the current user completes the cycle, refresh allocations and hide the action. Recheck terminal status before submission; stale transactions can revert and spend gas.
+After 7 minutes from closure, show the action only when the exact signature is available. A user without a connected wallet is prompted to connect. After another caller or the current user completes the cycle, refresh allocations and hide the action. Recheck terminal status before submission; stale transactions can revert and spend gas.
 
-The contract permits anyone to finalize once the committed signature and time checks are satisfied. The app thresholds control presentation and assistance, not exclusive execution rights. Use the verified ABI for `finalizeDraw`; do not guess parameter types from its name.
+The contract permits anyone to finalize once the committed signature and time checks are satisfied. The app measures its presentation and assistance thresholds from closure. The contract verifies the committed BLS signature on-chain. Use the verified ABI for `finalizeDraw`; do not guess parameter types from its name.
 
 ## Refund and deferred payments
 
@@ -35,8 +37,8 @@ Show direct transfer receipts separately from deferred `pendingWithdrawals`. Rej
 
 Read current plan prices and rates. Offer registration once per wallet, valid direct attribution or zero address, and upgrades only to higher plans. Read `getUpgradeCost` before signing. Preserve `referredBy` and show that the referrer's active plan determines the share of each payment. Referral `claim()` differs from admin `withdraw()`.
 
-The current FOSNFT and Referral integrations record authenticity through `certifyFromContract` without minting a second NFT. FOSNFT submits `ORIGIN_LOTTERY`, its token ID and the purchaser. Initial Referral registration submits `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification in this path. Verify is a separate registry; its manual-issuance capabilities, read interfaces and revocation permissions must be checked against the verified registry ABI separately from these integration calls. Record existence does not establish current validity.
+The current `FOSNFTV3` and `ReferralV3` integrations record authenticity through `certifyFromContract` without minting a second NFT. `FOSNFTV3` submits `ORIGIN_LOTTERY`, its token ID and the purchaser. Initial `ReferralV3` registration submits `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification in this path. Verify is a separate registry; its manual-issuance capabilities, read interfaces and revocation permissions must be checked against the verified registry ABI separately from these integration calls. Record existence does not establish current validity.
 
 ## Operational views
 
-Expose collection/cycle IDs, stored settings, closure time, committed drand round and scheduled time, signature availability, finalization/refund receipts, selected records, direct payments, and deferred claims. Display FOSNFT free-position funding separately from keeper gas. Use the configured indexer rules for leaderboard points and campaign snapshots; referral upgrades do not create another direct registration.
+Expose collection/cycle IDs, stored settings, closure time, committed drand round and scheduled time, signature availability, finalization/refund receipts, selected records, direct payments, and deferred claims. Display free-position funding separately from keeper gas. Use the [leaderboard rules](/docs/leaderboard) for scoring and on-chain [campaign state](/docs/technical/campaign-contract) for distributions.

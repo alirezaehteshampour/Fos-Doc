@@ -5,11 +5,11 @@ description: Beacon authenticity, future commitments, state transitions, liabili
 
 # Security & Validation
 
-This reference describes the supplied ProcessorV2 implementation summary and other project specifications. The repository does not include verified Solidity source, a deployment ABI bundle, or independent audit reports. Validate the deployed implementation and constructor values separately.
+This reference describes the supplied `ProcessorV3` implementation summary and other project specifications. The repository does not include verified Solidity source, a deployment ABI bundle, or independent audit reports. Validate the deployed implementation and constructor values separately.
 
 ## Beacon and selection checks
 
-- Verify the immutable evmnet public key, network identity, three-second period, beacon schedule, and 20-round future commitment.
+- Verify the immutable evmnet public key, network identity, three-second period, beacon schedule, and 100-round future commitment.
 - Bind verification to the exact beacon committed at cycle closure; reject invalid signatures and submission before its scheduled time.
 - Match the contract's exact hash encodings, collection/cycle identifiers, pool order, and entry-removal rules when reproducing selection.
 - Remove every weighted copy of a selected mint record; allow separate records with the same recipient wallet.
@@ -24,18 +24,22 @@ Finalization must be exactly once. A refund requires closure, no finalization, a
 
 ## Funds, permissions, and claims
 
-- Only authorized FOSNFT registrations may create cycle records with matching contributions.
-- Free positions require zero purchase value and enough FOSNFT funding. Paid value cannot skip them.
+- Only authorized `FOSNFTV3` registrations may create cycle records with matching contributions.
+- Free positions require zero purchase value and enough `FOSNFTV3` funding. Paid value cannot skip them.
 - Current-cycle reserve protection does not budget future cycles; retain additional operating reserves.
 - Pool funds and pending user liabilities cannot be treated as available admin or campaign funds.
 - Rejected direct allocations or refunds must create correct deferred balances, and claims must resist reentrancy and double collection.
 - Referral registration is once per wallet, with fixed non-self direct attribution, exact pricing, higher-plan-only upgrades, and the referrer's current rate.
 - Verify issuance requires approval, and revoked certificates preserve existence and ownership while reporting inactive status.
 
+Ownership transfers in two steps. The current owner proposes the new wallet, and that wallet accepts. A cycle can hold at most 1,000 mint positions and must select at least one mint record. The token URI is limited to 256 bytes. Verify failures do not block minting or registration. A failed report to `FOSPrize` does not revert either transaction.
+
+During the growth campaign, admin wallets, free positions, and collection settings are locked. The owner has no path to withdraw campaign funds.
+
 ## Delivery and application behavior
 
-A compromised public API must not make an invalid beacon signature acceptable. Beacon outages, RPC failures, or insufficient sender gas can delay finalization. Check the app's 90-second mint-assisted path, three-minute public action, foreground polling, and ordinary-mint fallback. Verify that a stale finalization does not block ordinary minting.
+The contract verifies the committed BLS signature on-chain. Beacon outages, RPC failures, or insufficient sender gas can delay finalization. The keeper checks every 8 seconds. Check mint-assisted finalization from 6.5 minutes and manual finalization with an available signature from 7 minutes after closure. A stale finalization must still allow an eligible ordinary mint.
 
-Keep unavailable signatures and pending cycles visible. Do not substitute a server-selected result. Monitor FOSNFT reserves separately from keeper gas. Independent callers can finalize eligible cycles, but someone still has to send and pay for a transaction. Network fees, completion time, and service uptime are variable.
+Keep unavailable signatures and pending cycles visible. Do not substitute a server-selected result. Monitor `FOSNFTV3` reserves separately from keeper gas. Independent callers can finalize eligible cycles, but someone still has to send and pay for a transaction. Network fees, completion time, and service uptime are variable.
 
 Use audited source, verified roles, appropriate key protection, and meaningful contract tests before relying on deployment claims. These are validation requirements, not certifications provided by the documentation site.

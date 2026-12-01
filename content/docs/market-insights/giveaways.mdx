@@ -12,7 +12,7 @@ description: Verifiable commitments, completion visibility, payment evidence, an
 | Question | Information to expose | Verification basis |
 | :--- | :--- | :--- |
 | Which collectible did I receive? | Token, collection, position, recorded purchaser, current ownership | Successful mint receipt and ERC-721 ownership [3] |
-| How was the cycle committed? | Stored rules, closure time, exact future beacon round | ProcessorV2 cycle state and verified code |
+| How was the cycle committed? | Stored rules, closure time, exact future beacon round | `ProcessorV3` cycle state and verified code |
 | How was selection reproduced? | Public signature, fixed key, exact hash encodings, pool ordering, selected records | On-chain verification and public selection function; drand scheme context [4] |
 | Can anyone complete it? | Eligible beacon, pending cycles, public finalization, transaction costs | Verified ABI, current state, and finalization receipts |
 | Was the allocation or refund paid? | Amount, transfer result, deferred liability, claim receipt | Contract accounting and confirmed transactions |
@@ -22,7 +22,7 @@ description: Verifiable commitments, completion visibility, payment evidence, an
 
 The final mint closes its cycle, records a future beacon, and immediately opens the next cycle. Allocation processing follows a separate eligible finalization. Show these stages separately. The first 100 positions are double-weighted under the protocol specification, and each mint record is selected at most once. One wallet can have multiple selected records.
 
-Make the zero purchase value and gas cost of positions 10, 100, 200, 300 and 400 clear in every collection cycle. If FOSNFT cannot fund a free contribution, disclose the funding block rather than inviting an ordinary paid mint. A keeper gas shortage affects automatic submission and can be covered by another caller; it does not fund free positions.
+Make the zero purchase value and gas cost of positions 10, 100, 200, 300 and 400 clear in every collection cycle. If `FOSNFTV3` cannot fund a free contribution, disclose the funding block rather than inviting an ordinary paid mint. A keeper gas shortage affects automatic submission and can be covered by another caller; it does not fund free positions.
 
 Show the seven-day refund eligibility and terminal state. A refund returns each position's contribution, not its admin fee or gas. Failed direct transfers remain visible as claimable liabilities. Finalized and refunded cycles are mutually exclusive.
 

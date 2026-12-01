@@ -34,11 +34,11 @@ export default function AnalysisLandingPage() {
                     <h2 className="text-2xl font-bold mb-4">Executive Summary</h2>
                     <div className="space-y-4 text-slate-300">
                         <p>
-                            Sources reviewed November 13, 2026, using pinned Robinhood network registries, drand cryptographic implementation, and the ERC-721 standard. The reports separate verified infrastructure facts from product-fit analysis and measured adoption.
+                            The reports draw on pinned Robinhood network registries, drand cryptographic source, and the ERC-721 standard to explain the infrastructure, economics, and adoption measures.
                         </p>
                         <p>
                             <strong>FOS Protocol</strong> uses
-                            <strong> Robinhood Chain</strong> for user transactions and drand evmnet signatures verified by ProcessorV2 for selection. Pool contribution fractions are collection-specific: 95%, 97%, and 98%; they are not individual returns.
+                            <strong> Robinhood Chain</strong> (4663) for transactions. <code>ProcessorV3</code> verifies drand evmnet signatures on-chain to select mint records. The pool contribution shares are 95% for Buddy, 97% for Samurai, and 98% for Noble.
                         </p>
                     </div>
                     <div className="mt-6">

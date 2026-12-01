@@ -1,90 +1,48 @@
 ---
 title: Growth Campaign
-description: Promotional campaign activated at 5,000 users
+description: Automatic activation at 5,000 eligible wallets, campaign milestones, and allocations
 ---
 
 # Growth Campaign
 
-> **Campaign design:** The supplied core contract specification does not confirm a deployed Genesis or growth campaign, current launch status, quotas, early-adopter bonuses, or automated milestone funding. Check the published campaign configuration. The ordinary cycle’s configured free positions are described separately in [collection mechanics](/docs/protocol/mechanics).
+`FOSPrize` is deployed on Robinhood Chain (4663) with fixed growth campaign rules. The 30-day campaign starts automatically when the eligible user count reaches **5,000 wallets**. Live campaign status is available from the [contract](/docs/technical/smart-contracts).
 
-The Growth Campaign is a planned promotional incentive layer targeting activation when the FOS ecosystem reaches 5,000 active users.
+## Start and scoring
 
----
+Deployer, keeper, and contract admin wallets receive no points and are excluded from the user count. A counted user is an eligible wallet with at least one point. The transaction that starts the campaign contributes neither points nor funds to the campaign. Everyone starts with zero campaign points.
 
-## Status
+Buddy, Samurai, and Noble mints award 2, 4, and 6 points respectively, including gas-only mints. On initial registration, the buyer and their direct referrer each receive 1, 2, or 3 points for a $2, $5, or $10 plan respectively. An upgrade awards only the buyer the difference between the two plans’ point values. The direct referrer receives no upgrade points. Ties go to the wallet that reached the tied score first. Points do not guarantee an allocation.
 
-**Design target:** 5,000 users; live activation/deployment not established by the supplied specification
+## Funding and milestones
 
----
+Initial funding is the nominal equivalent of **$1,000 in ETH**. During the campaign, admin fees from paid mints and the administrative allocation from referral plan payments flow into the campaign. Cycle pools and deferred user transfers stay outside campaign funding.
 
-## How It Works
+Milestones are based on cumulative campaign receipts. ETH thresholds were fixed at deployment using **$1,653.49 per ETH**. The ETH amounts below are rounded for display.
 
-1. **Activation:** When FOS reaches 5,000 active users, the campaign is intended to activate under separately published campaign rules
-2. **Duration:** 30-day promotional period
-3. **Funding:** Available admin receipts may fund a separate campaign, after reserving free-position funding and deferred payments
-4. **Distribution:** At revenue milestones, top 3 leaderboard users receive promotional allocations
+| Total campaign receipts | ETH |
+| :--- | ---: |
+| $1,000 | 0.6048 |
+| $2,000 | 1.2096 |
+| $5,000 | 3.0239 |
+| $10,000 | 6.0478 |
+| $20,000 | 12.0956 |
+| $50,000 | 30.2391 |
+| $100,000 | 60.4781 |
+| $200,000 | 120.9563 |
+| $500,000 | 302.3907 |
+| $1,000,000 | 604.7814 |
+| $2,000,000 | 1,209.5628 |
 
----
+At a milestone, the unpaid amount is split **50%, 30%, and 20%** among the current first, second, and third ranked wallets. The first distribution requires all three wallets to have at least **10 campaign points each**. When a rank has no eligible recipient, its share carries forward to the next distribution.
 
-## Illustrative Milestone Allocations
+## Settlement and deferred transfers
 
-These are design arithmetic, not funded balances. The final campaign must specify incremental versus cumulative funding and must not pay the same balance twice.
+At the end of 30 days, the remaining distributable balance goes to the top three in the same proportions. With two eligible recipients, the balance is split in the ratio **50:30**. One eligible recipient receives the full balance. If nobody qualifies, the balance returns to the deployer.
 
-| Milestone | Pool Size | 1st (50%) | 2nd (30%) | 3rd (20%) |
-| :--- | :--- | :--- | :--- | :--- |
-| $20,000 | $20,000 | $10,000 | $6,000 | $4,000 |
-| $50,000 | $50,000 | $25,000 | $15,000 | $10,000 |
-| $100,000 | $100,000 | $50,000 | $30,000 | $20,000 |
-| $200,000 | $200,000 | $100,000 | $60,000 | $40,000 |
-| $500,000 | $500,000 | $250,000 | $150,000 | $100,000 |
-| $1,000,000 | $1,000,000 | $500,000 | $300,000 | $200,000 |
-| $2,000,000 | $2,000,000 | $1,000,000 | $600,000 | $400,000 |
+A failed transfer stays recorded indefinitely for the original recipient. That recipient can withdraw it, and anyone can retry the transfer to the same recipient. Campaign recipients receive a Verify certificate with origin code `6`.
 
----
+## Contract permissions
 
-## How to Participate
+The deployer can recover only the initial principal, and only once six months have elapsed since deployment without the campaign starting. During the campaign, admin wallets, free positions, and collection settings are locked. The owner has no withdrawal path for campaign funds. [Pricing limits](/docs/market-insights/economics) also apply throughout the campaign.
 
-### Build Your Leaderboard Rank
-
-Receive recognition points for these actions:
-
-| Action | Points |
-| :--- | :--- |
-| Valid Referral | +1 |
-| Buddy Purchase ($3) | +2 |
-| Samurai Purchase ($13) | +4 |
-| Noble Purchase ($25) | +6 |
-
-### Claim Your Allocation
-
-A funded campaign must publish snapshot eligibility, claim deadlines, verified contract details, and the exact claim procedure. Follow those instructions when a campaign is active. This documentation site does not implement campaign claims or establish a callable claim ABI.
-
----
-
-## Important Notes
-
-- This is a **promotional campaign** with separately published eligibility and allocation rules
-- Participation is **optional** and does not affect NFT purchases
-- Allocations are based on leaderboard rankings at snapshot time
-- The campaign is temporary (30 days) and does not affect core protocol
-- Gas fees for claiming are paid by the user
-
----
-
-## Technical Implementation
-
-The planned Growth Campaign requires a separately verified contract and funding configuration:
-- Admin funds the pool from protocol share
-- Rankings are snapshot at milestone triggers
-- Pull-based claiming (you must claim your allocation)
-- On-chain verification of all distributions
-
-For developer details, see [Campaign Contract](/docs/technical/campaign-contract).
-
----
-
-## Related Documentation
-
-- [Leaderboard](/docs/leaderboard) - How rankings work
-- [Referral Program](/docs/referral) - Referral recognition points
-- [Roadmap](/docs/roadmap) - Phase 5 details
+See [Leaderboard](/docs/leaderboard) and [Campaign Contract](/docs/technical/campaign-contract).

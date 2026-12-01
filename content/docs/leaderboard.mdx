@@ -1,34 +1,20 @@
 ---
 title: Leaderboard
-description: Recognition scoring and separation from referral plans and collectible weights
+description: Community scoring, eligible wallet counts, and campaign ranking
 ---
 
 # Leaderboard
 
-The FOS product scoring design recognizes valid direct referral registrations (+1), Buddy mints (+2), Samurai mints (+4), and Noble mints (+6), including gas-only mints.
+| Action | Buyer points | Direct referrer points |
+| :--- | ---: | ---: |
+| Buddy mint | 2 | 0 |
+| Samurai mint | 4 | 0 |
+| Noble mint | 6 | 0 |
+| Initial $2 plan | 1 | 1 |
+| Initial $5 plan | 2 | 2 |
+| Initial $10 plan | 3 | 3 |
+| Plan upgrade | Difference between the two plan point values | 0 |
 
-| Action | Points |
-| :--- | ---: |
-| Valid direct referral registration | +1 |
-| Referral upgrade | 0 |
-| Buddy mint, paid or gas-only | +2 |
-| Samurai mint, paid or gas-only | +4 |
-| Noble mint, paid or gas-only | +6 |
+Mint points include gas-only mints. A referral row awards direct referrer points only when the buyer registers with a direct referrer. Deployer, keeper, and contract admin wallets receive no points and are excluded from the user count. A counted user is an eligible wallet with at least one point.
 
-These are application/indexer scoring rules, not an on-chain global ranking. Count each successful mint once, including configured gas-only positions, and each valid direct registration once for its direct referrer. Referral upgrades add zero points. Use UTC boundaries for daily and weekly activity periods; publish the exact weekly cutoff and campaign snapshot rules before settlement.
-
-The contract summary describes `referralCount` and `purchaseCount[user][type]`. These counters alone do not establish a ranking API, time-window attribution, tie-breaking, or campaign eligibility. The application/indexer must apply the scoring rules consistently to confirmed activity and avoid duplicate counting.
-
-Campaign eligibility, snapshots, tie-breaks and funded allocations follow separately published campaign rules. Points do not guarantee an allocation.
-
-## Separate mechanisms
-
-- Referral plan level determines the share of future payments from direct referrals.
-- Collectible position determines 2× or 1× selection weight in a collection cycle.
-- Leaderboard points measure activity for recognition and any separately configured campaign.
-
-None of these substitutes for another. A wallet may hold several cycle collectibles and receive multiple allocations through distinct collectibles; the leaderboard does not choose those recipients.
-
-## Planned growth campaign
-
-The roadmap describes top-three campaign allocations at funded milestones with a 50/30/20 split. The campaign remains a separate design whose deployment and funding are not confirmed by the supplied update. See [Growth Campaign](/docs/campaigns/growth) for targets and [technical constraints](/docs/technical/campaign-contract).
+Daily and weekly application/indexer views use UTC boundaries. Campaign points start at zero when the [growth campaign](/docs/campaigns/growth) starts, and the triggering transaction is excluded. In a campaign tie, the wallet that reached the tied score first ranks higher. Points do not guarantee an allocation.

@@ -11,20 +11,20 @@ This Next.js/Fumadocs site implements documentation, search, and a Google Gemini
 
 ## System
 
-FOSNFT funds per-position contributions in ProcessorV2 on Robinhood Chain. ProcessorV2 commits closed cycles to future drand evmnet beacons, verifies BLS signatures on-chain, and deterministically selects mint records. A new cycle opens as soon as the preceding one closes. Anyone may submit eligible finalization or invoke the specified seven-day recovery. Referral and optional Verify certificates have separate responsibilities.
+`FOSNFTV3` funds per-position contributions in `ProcessorV3`. `ProcessorV3` verifies BLS signatures on-chain and selects mint records. A new cycle opens as soon as the preceding one closes. Anyone may submit eligible finalization or invoke seven-day recovery. `ReferralV3` manages referral plans, `FOSPrize` runs the growth campaign, and Verify records authenticity.
 
 ## References
 
 | Section | Scope |
 | :--- | :--- |
 | [Smart Contracts](/docs/technical/smart-contracts) | Component boundaries, stored settings, and authority |
-| [FOSNFT & ProcessorV2](/docs/technical/allocation-contract) | Contributions, signatures, selection, terminal states, and claims |
+| [`FOSNFTV3` & `ProcessorV3`](/docs/technical/allocation-contract) | Contributions, signatures, selection, terminal states, and claims |
 | [Referral](/docs/technical/referral-contract) | Registration, direct attribution, plan rates, and upgrades |
 | [Verify](/docs/technical/verification-contract) | Certificate origins, roles, and status |
 | [Free Mint](/docs/technical/free-mint-contract) | Per-cycle funded positions and separate campaign plans |
-| [Campaign](/docs/technical/campaign-contract) | Planned growth incentives and funding constraints |
+| [Campaign Contract](/docs/technical/campaign-contract) | Growth campaign activation, points, milestones, and settlement |
 | [Application](/docs/technical/application) | Wallet interactions, finalization controls, and refresh behavior |
-| [Operations](/docs/technical/operations) | FOSNFT reserves, keeper gas, polling, and monitoring |
+| [Operations](/docs/technical/operations) | `FOSNFTV3` reserves, keeper gas, polling, and monitoring |
 | [Security](/docs/technical/security) | Signature, timing, state, funds, and role checks |
 | [APIs](/docs/technical/apis) | Documentation endpoints and indexing models |
 

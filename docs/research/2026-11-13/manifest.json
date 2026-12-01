@@ -45,7 +45,7 @@
   },
   "limitations": [
     "Public drand API access was blocked from the documentation cloud environment.",
-    "FOS ProcessorV2 behavior follows the supplied November 13 implementation summary, not independently checked deployed Solidity.",
+    "FOS contract behavior is specified in the protocol documentation. These upstream references do not establish deployed FOS code.",
     "No FOS activity counts or performance measurements were independently reproduced."
   ]
 }

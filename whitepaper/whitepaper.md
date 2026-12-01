@@ -1,12 +1,12 @@
 # Executive Summary
 
-FOS offers Fos Digital Collectibles with protocol-defined promotional distributions, independent single-level referrals, and authenticity registration on Robinhood Chain. Current FOSNFT and Referral integrations use Verify’s `certifyFromContract` registry path without minting a second NFT. Manual issuance is a separate capability whose ABI and permissions must be verified independently. ProcessorV2 verifies public drand evmnet signatures on-chain. A closed cycle commits to a future beacon, and anyone can submit the eligible signature for deterministic selection and allocation processing.
+FOS offers Fos Digital Collectibles with protocol-defined promotional distributions, independent single-level referrals, and authenticity registration on Robinhood Chain (4663). The `FOSNFTV3` and `ReferralV3` integrations use Verify’s `certifyFromContract` registry path without minting a second NFT. Manual issuance is a separate capability whose ABI and permissions must be verified independently. `ProcessorV3` verifies public drand evmnet BLS signatures on-chain. A closed cycle commits to a future beacon, and anyone can submit the eligible signature for deterministic selection and allocation processing.
 
 The public protocol specification uses 500 mint positions, 17 selected mint records, double weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual stored settings are authoritative for execution. Nominal product labels are not configured ETH price quotes.
 
-The final mint closes its cycle and immediately opens the next. Finalization is separate. The keeper normally delivers the signature; public submission and application assistance provide additional completion paths. A closed, unfinalized cycle becomes eligible for a contribution refund after seven days. Failed direct transfers remain deferred liabilities.
+The final mint closes its cycle and immediately opens the next. The closed cycle commits to the current drand beacon round plus 100. At three seconds per beacon, separate finalization normally occurs about 5 minutes after closure. The keeper checks every 8 seconds. The app attempts finalization with a mint from 6.5 minutes after closure and offers manual finalization from 7 minutes when the exact signature is available. Anyone may submit the committed signature once contract checks pass. After seven days, a closed, unfinalized cycle becomes eligible for a pool-contribution refund. Failed direct transfers remain deferred liabilities.
 
-This paper describes the public protocol specification. It does not provide independently verified Solidity, a complete deployment ABI, an audit certification, live operational measurements, or professional advice. It does not publish shortened or unverified operational addresses.
+The deployed `FOSPrize` contract starts its 30-day growth campaign automatically when user count reaches 5,000 eligible wallets. Paid-mint admin fees and the referral administrative allocation fund the campaign during the 30-day window. Cycle pools and deferred transfers keep their existing accounting.
 
 ## Product and operational principles
 
@@ -14,40 +14,33 @@ This paper describes the public protocol specification. It does not provide inde
 - Stored cycle rules, future beacon commitments, and on-chain verification make selection inspectable.
 - Selection is weighted and probabilistic before the signature is available; a purchase does not guarantee an allocation.
 - Free positions have zero purchase value for the user but require system-funded contributions and user gas.
-- FOSNFT reserves and keeper gas are separate budgets; neither may consume user pool or deferred liabilities.
+- FOSNFTV3 reserves and keeper gas are separate budgets; neither may consume user pool or deferred liabilities.
 - Public finalization does not eliminate the need for an eligible signature, network access, transaction submission, and gas.
 
 # Market Context
 
-The research source review is dated November 13, 2026. Pinned Robinhood metadata, the ERC-721 standard, and drand cryptographic source support the infrastructure discussion. Product settings follow the public protocol specification. Proposed user segments and adoption measures are hypotheses rather than observed market share, user counts, or financial forecasts. Direct public-beacon access and deployed FOS code were not independently verified in this review.
+Pinned Robinhood metadata, the ERC-721 standard, and drand cryptographic source support the infrastructure discussion. Product settings follow the public protocol specification. Proposed user segments and adoption measures are hypotheses rather than observed market share, user counts, or financial forecasts.
 
-Per-paid-mint pool fractions are 95%, 97%, and 98%. These are accounting flows rather than individual returns. The public cycle model has 495 paid positions and five gas-only positions, or 1% of its 500 positions. Net reserve change is paid-position admin fees minus the five system-funded contributions. A positive full-cycle net reserve change does not guarantee liquidity at the next free position: available FOSNFT funds must cover that contribution when due. Keeper gas requires a separate budget.
+Per-paid-mint pool fractions are 95%, 97%, and 98%. These are accounting flows rather than individual returns. The public cycle model has 495 paid positions and five gas-only positions, or 1% of its 500 positions. Outside the growth campaign, net reserve change is paid-position admin fees minus the five system-funded contributions. A positive full-cycle net reserve change does not guarantee liquidity at the next free position: available FOSNFTV3 funds must cover that contribution when due. Keeper gas requires a separate budget.
 
 
 # Platform Infrastructure
 
 ## Networks
 
-FOSNFT, ProcessorV2, Referral, and Verify interactions use **Robinhood Chain**. ProcessorV2 verifies a public **drand evmnet** beacon signature on Robinhood. Signature delivery uses ordinary public data retrieval followed by an on-chain transaction.
+The FOS launch contracts use **Robinhood Chain**, chain ID **4663**. See the [contract overview](https://fos.ooo/document/docs/technical/smart-contracts) for addresses and Blockscout links.
 
-| Network | Chain ID | Native currency | Role |
-| :--- | ---: | :--- | :--- |
-| Robinhood Chain | 4663 | ETH | User-facing project network |
-| Robinhood Chain Testnet | 46630 | Test ETH | Separate testing environment |
-
-Network IDs and currency are corroborated by the [mainnet registry](https://github.com/ethereum-lists/chains/blob/master/_data/chains/eip155-4663.json) and [testnet registry](https://github.com/ethereum-lists/chains/blob/master/_data/chains/eip155-46630.json). Registry metadata does not verify a particular FOS deployment.
-
-- Mainnet RPC: `https://rpc.mainnet.chain.robinhood.com`
-- Mainnet explorer: [Robinhood Chain Blockscout](https://robinhoodchain.blockscout.com)
-- Testnet RPC: `https://rpc.testnet.chain.robinhood.com/rpc`
-- Testnet explorer: [Robinhood testnet explorer](https://explorer.testnet.chain.robinhood.com)
+- Chain ID: `4663`
+- Native currency: ETH
+- RPC: `https://rpc.mainnet.chain.robinhood.com`
+- Explorer: [Robinhood Chain Blockscout](https://robinhoodchain.blockscout.com)
 - Network documentation: [Robinhood Chain](https://docs.robinhood.com/chain)
 
-Confirm `eth_chainId` and contract addresses for the selected environment before signing.
+Confirm `eth_chainId` and the contract address before signing.
 
 ## Public randomness
 
-The supplied ProcessorV2 configuration uses drand evmnet, with a beacon every three seconds and a deployment-fixed BLS public key. Closure records a future beacon 20 rounds ahead. A keeper, user, or independent client retrieves that exact signature from public drand infrastructure and submits it for on-chain verification. A delivery service cannot substitute its own random value. See [mechanics](https://fos.ooo/document/docs/protocol/mechanics).
+The final mint closes the active cycle and immediately opens the next. A separate transaction finalizes the closed cycle. At closure, the cycle commits to the current drand round plus 100. With three-second beacons, finalization normally occurs about 5 minutes after closure. The keeper checks every 8 seconds. From 6.5 minutes after closure the app attempts finalization with a mint, and from 7 minutes it offers manual finalization when the exact signature is available. Anyone can submit the committed signature once the contract’s time and state checks pass. The contract verifies the BLS signature on-chain. A delivery service cannot substitute its own random value. See [mechanics](https://fos.ooo/document/docs/protocol/mechanics).
 
 ## ETH pricing and gas
 
@@ -71,28 +64,32 @@ Distinguish active-cycle minting from closed cycles awaiting their committed bea
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[box/.style={draw,rounded corners,align=center,text width=3.1cm,minimum height=1.1cm,font=\small},>=Stealth]
-\node[box] (mint) at (0,0) {FOSNFT\\Robinhood Chain};
-\node[box] (processor) at (5.3,0) {ProcessorV2\\Robinhood Chain};
+\node[box] (mint) at (0,0) {FOSNFTV3\\Robinhood Chain};
+\node[box] (processor) at (5.3,0) {ProcessorV3\\Robinhood Chain};
 \node[box] (beacon) at (10.6,0) {drand evmnet\\Public BLS beacon};
 \node[box] (caller) at (10.6,-2.3) {Keeper or any caller\\Pays gas};
 \draw[->,thick] (mint) -- node[above,font=\footnotesize] {Record + funds} (processor);
 \draw[->,dashed] (beacon) -- node[right,font=\footnotesize] {Signature} (caller);
 \draw[->,thick] (caller.west) -| node[pos=.3,below,font=\footnotesize] {Submit for verification} (processor.south);
-\node[box] (referral) at (0,-4.5) {Referral\\Independent plans};
+\node[box] (referral) at (0,-4.5) {ReferralV3\\Independent plans};
 \node[box] (verify) at (5.3,-4.5) {Verify\\Authenticity registry};
 \draw[->,dashed] (mint.south) -- ++(0,-2.5) -| node[pos=.7,right,font=\footnotesize] {Optional} (verify.north);
 \draw[->,dashed] (referral) -- node[above,font=\footnotesize] {Optional} (verify);
+\node[box] (campaign) at (10.6,-4.5) {FOSPrize\\Growth campaign};
+\draw[->,dashed] (campaign) -- node[above,font=\footnotesize] {Origin 6} (verify);
 \end{tikzpicture}
-\caption{Public signature delivery is separate from on-chain verification. FOSNFT reserves and caller gas serve different purposes.}
+\caption{Public signature delivery is separate from on-chain verification. FOSNFTV3 reserves and caller gas serve different purposes.}
 \end{figure}
 ```
 # Collection & Protocol Mechanics
 
 ## Minting and configuration
 
-Call `buyAndMint(collectionType, tokenURI)` on FOSNFT on Robinhood Chain using the verified ABI. Only FOSNFT may register the resulting mint record and matching pool contribution in ProcessorV2. The current FOSNFT and Referral integrations record authenticity through `certifyFromContract` without minting a second NFT. FOSNFT submits `ORIGIN_LOTTERY`, its token ID and the purchaser. Initial Referral registration submits `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification in this path. Verify is a separate registry; its manual-issuance capabilities, read interfaces and revocation permissions must be checked against the verified registry ABI separately from these integration calls. Record existence does not establish current validity.
+Call `buyAndMint` with the collection and token URI on `FOSNFTV3` on Robinhood Chain using the verified ABI. Only `FOSNFTV3` may register the resulting mint record and matching pool contribution in `ProcessorV3`. The current `FOSNFTV3` and `ReferralV3` integrations record authenticity through `certifyFromContract` without minting a second NFT. `FOSNFTV3` submits `ORIGIN_LOTTERY`, its token ID and the purchaser. Initial `ReferralV3` registration submits `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification in this path. Verify is a separate registry; its manual-issuance capabilities, read interfaces and revocation permissions must be checked against the verified registry ABI separately from these integration calls. Record existence does not establish current validity.
 
 The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
+
+Ownership transfers in two steps. The current owner proposes the new wallet, and that wallet accepts. A cycle can hold at most 1,000 mint positions and must select at least one mint record. The token URI is limited to 256 bytes. Verify failures do not block minting or registration. A failed report to `FOSPrize` does not revert either transaction.
 
 ## Prices and accounting
 
@@ -109,23 +106,23 @@ adminCut = price * adminBps / 10000
 prizeShare = price - adminCut
 ```
 
-Admin fees remain in FOSNFT. The configured pool contribution goes to ProcessorV2. No further admin fee is deducted from recipient allocations.
+During the growth campaign, admin fees from paid mints fund `FOSPrize`. Outside that window, the mint contract retains the admin fee. The configured pool contribution goes to `ProcessorV3`. No further admin fee is deducted from recipient allocations.
 
 ## Free positions in every cycle
 
-Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. `FOSNFTV3` supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient `FOSNFTV3` funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
 
-Keep enough FOSNFT funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
+Keep enough `FOSNFTV3` funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
 
 ## Beacon commitment and cycle lifecycle
 
-FOS uses **drand evmnet**, a public threshold-BLS randomness beacon operated by the League of Entropy. The reported beacon interval is **3 seconds**. ProcessorV2 stores the beacon public key at deployment; it cannot be changed.
+FOS uses **drand evmnet**, a public threshold-BLS randomness beacon operated by the League of Entropy. The reported beacon interval is **3 seconds**. `ProcessorV3` stores the beacon public key at deployment; it cannot be changed.
 
 1. Each successful mint adds the next numbered position to the active cycle for its collection.
-2. The final position closes that cycle in the same transaction. ProcessorV2 commits to the current drand beacon round plus **20**, approximately **60 seconds** ahead at a three-second interval. That future signature is not available when the commitment is made.
+2. The final position closes that cycle in the same transaction. `ProcessorV3` commits to the current drand beacon round plus **100**, approximately **5 minutes** ahead at a three-second interval. That future signature is not available when the commitment is made.
 3. The next collection cycle opens **immediately**, while the closed cycle awaits finalization.
 4. After the committed beacon is published and its scheduled time has arrived, anyone can submit its signature through `finalizeDraw`.
-5. ProcessorV2 checks the signature on-chain against its fixed deployment public key, the exact committed beacon round, the scheduled time, and the cycle's terminal status. Invalid, early, repeated, or refunded-cycle finalization is rejected.
+5. `ProcessorV3` checks the BLS signature on-chain against its fixed deployment public key, the exact committed beacon round, the scheduled time, and the cycle's terminal status. Invalid, early, repeated, or refunded-cycle finalization is rejected.
 6. Successful finalization selects the eligible mint records and attempts their ETH allocations in that transaction. Rejected transfers become deferred claims.
 
 ## Selection weights and reproducibility
@@ -136,7 +133,7 @@ seed       = keccak256(randomness, collectionType, roundId)
 pick i     = keccak256(seed, i) mod remainingPoolSize
 ```
 
-These formulas describe the selection sequence, not a complete ABI or byte-encoding specification. Exact encodings, integer types, pool ordering, and removal order must match verified ProcessorV2 code when independently reproducing a result. Use the contract's public `selectWinners` function with its verified ABI where appropriate. The FOS hash of the signature must not be replaced by an API field without checking the contract's exact hash rule.
+These formulas describe the selection sequence, not a complete ABI or byte-encoding specification. Exact encodings, integer types, pool ordering, and removal order must match verified `ProcessorV3` code when independently reproducing a result. Use the contract's public `selectWinners` function with its verified ABI where appropriate. The FOS hash of the signature must not be replaced by an API field without checking the contract's exact hash rule.
 
 The first 100 mint records have two selection entries each; the other 400 have one, creating 600 weighted entries. After a record is selected, all copies of that record are removed. Each record can be selected once, while different records belonging to one wallet can receive separate allocations. Double weight does not guarantee selection or exactly double the final inclusion probability.
 
@@ -154,12 +151,12 @@ These are the protocol allocation groups; read the selected cycle’s stored set
 
 | Route | Availability and behavior |
 | :--- | :--- |
-| FOS keeper | Polls every 4 seconds, fetches the committed evmnet signature, and submits it when eligible; normal completion is approximately one minute after closure, not a deadline guarantee |
-| Mint-assisted finalization | After 90 seconds from closure, the app attempts to include eligible finalization with a user's mint; that user pays the additional gas |
-| Public app action | After 3 minutes from closure, the app exposes a finalization action when the exact signature is available; a connected user pays gas |
+| FOS keeper | Polls every 8 seconds, fetches the committed evmnet signature, and submits it when eligible; normal completion is approximately 5 minutes after closure, not a deadline guarantee |
+| Mint-assisted finalization | After 6.5 minutes from closure, the app attempts to include eligible finalization with a user's mint; that user pays the additional gas |
+| Public app action | After 7 minutes from closure, the app exposes a finalization action when the exact signature is available; a connected user pays gas |
 | Explorer or independent client | Anyone can call `finalizeDraw` with the correct signature using the verified ABI, as soon as the contract's beacon/time checks permit |
 
-The 90-second and three-minute thresholds are application behavior, not permission restrictions on the public contract function. They are measured from cycle closure. The app polls every 30 seconds while in the foreground, so the action can appear about 30 seconds after its threshold. An unconnected user is prompted to connect a wallet. If another caller completes the cycle first, refresh the state and hide the action; a stale transaction may revert and still consume gas.
+The app measures both thresholds from cycle closure. Independent callers can submit as soon as the contract checks pass. An unconnected user is prompted to connect a wallet. If another caller completes the cycle first, refresh the state and hide the action; a stale transaction may revert and still consume gas.
 
 For mint-assisted completion, signature-fetch or preparation errors fall back to an ordinary mint. The application must handle finalization races and failures without making an eligible ordinary mint depend on successful finalization. This behavior belongs to the main application; this documentation website does not implement wallet transactions.
 
@@ -185,7 +182,7 @@ See [contract processing](https://fos.ooo/document/docs/technical/allocation-con
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[box/.style={draw,rounded corners,align=center,text width=3.2cm,minimum height=1cm,font=\small},>=Stealth]
-\node[box] (close) at (0,0) {Final mint closes cycle\\Beacon commitment: +20};
+\node[box] (close) at (0,0) {Final mint closes cycle\\Beacon commitment: +100};
 \node[box] (next) at (5.3,0) {Next cycle opens\\Immediately};
 \node[box] (signature) at (0,-2.2) {Committed signature\\Published and eligible};
 \node[box] (final) at (5.3,-2.2) {Anyone finalizes\\Verify, select, allocate};
@@ -204,7 +201,7 @@ See [contract processing](https://fos.ooo/document/docs/technical/allocation-con
 ```
 # Referral Program
 
-Referral is independent of NFT purchases and cycle allocations. Each wallet registers once with a plan and, optionally, an existing registered direct referrer.
+`ReferralV3` is independent of NFT purchases and cycle allocations. Each wallet registers once with a plan and, optionally, an existing registered direct referrer.
 
 ## Plans and payment splits
 
@@ -214,21 +211,25 @@ Referral is independent of NFT purchases and cycle allocations. Each wallet regi
 | $5 plan | 60% | 40% |
 | $10 plan | 82% | 18% |
 
-The **referrer's own active plan at payment time** determines the split, for both registration and upgrades. The buyer's plan determines the payment amount, not the commission percentage. Without a referrer, 100% is the administrative allocation. This allocation is an accounting share, the amount remaining after the direct-referral commission; it does not mean the complete allocation is transferred to one wallet. Dollar labels are nominal plan names, not ETH conversion quotes; exact payment is the configured ETH price.
+The **referrer's own active plan at payment time** determines the split, for both registration and upgrades. The buyer's plan determines the payment amount, not the commission percentage. Without a referrer, 100% is the administrative allocation. This allocation is an accounting share, the amount remaining after the direct-referral commission; it does not mean the complete allocation is transferred to one wallet. The plan USD targets are $2, $5, and $10. A dedicated pricing wallet automatically updates the contract’s ETH prices based on the market price of ETH. The owner does not hold this pricing role. Each price can change at most once per day, by up to 10% per change, and must stay within 25% to 400% of its deployment-day ETH price. During the growth campaign, each price must also stay within 20% of its ETH price when the campaign started. The exact transaction amount is determined by the ETH price stored in the contract.
 
 ## Register and share
 
-Call `register(address referrer, uint256 tier)` with tier **2**, **5**, or **10** and exact configured payment. The referrer must already be registered and cannot be the registering wallet. Use the zero address to register without a referrer. The wallet address identifies the referral link; `referredBy` records the direct referrer permanently. A registration with a referrer increases that referrer's `referralCount` by one.
+Call `register` with tier **2**, **5**, or **10** and exact configured payment. The referrer must already be registered and cannot be the registering wallet. Use the zero address to register without a referrer. The wallet address identifies the referral link; `referredBy` records the direct referrer permanently. A registration with a referrer increases that referrer's `referralCount` by one.
 
 ## Upgrade by paying the difference
 
-Registered users may call `upgrade(uint256 newTier)` to move 2→5, 2→10, or 5→10. Downgrades and registering the same wallet again are prohibited.
+Registered users may call `upgrade` to move 2→5, 2→10, or 5→10. Downgrades and registering the same wallet again are prohibited.
 
 ```text
 cost = tierPrice[newTier] - tierPrice[oldTier]
 ```
 
 Read `getUpgradeCost` and the current prices before submitting. Nominal differences are $3, $8, and $5 respectively; actual payment uses the current configured ETH difference. The upgrade is split with the **same original direct referrer**. Without one, the full upgrade payment is the administrative allocation.
+
+## Referral points
+
+Buddy, Samurai, and Noble mints award 2, 4, and 6 points respectively, including gas-only mints. On initial registration, the buyer and their direct referrer each receive 1, 2, or 3 points for a $2, $5, or $10 plan respectively. An upgrade awards only the buyer the difference between the two plans’ point values. The direct referrer receives no upgrade points. Deployer, keeper, and contract admin wallets receive no points and are excluded from the user count. A counted user is an eligible wallet with at least one point.
 
 ## Example
 
@@ -249,58 +250,62 @@ The contract attempts direct ETH payment to the referrer. If that transfer fails
 
 ## Configuration and risk
 
-The owner can change plan prices, commission basis points, the admin wallet, and the Verify connection. Price ordering must remain `price(2) < price(5) < price(10)`. Initial documented rates are 5000, 6000, and 8200 basis points out of 10000. Read current settings rather than assuming those values are globally immutable.
+Ownership transfers in two steps. The current owner proposes the new wallet, and that wallet accepts. The pricing wallet maintains strictly ordered ETH prices for the three plans. The admin wallet is locked during the growth campaign. Verify failures do not block minting or registration. A failed report to `FOSPrize` does not revert either transaction.
 
-Campaign funding is limited to genuinely available funds after reserved contributions and liabilities. Referral activity and commissions are not guaranteed. Referral participation and any tax obligations remain the user's responsibility. Payments depend on actual direct-referral activity and do not guarantee income.
+During the growth campaign, the administrative allocation funds `FOSPrize`. Referral payments depend on direct-referral activity. Any applicable tax obligations remain the user’s responsibility.
 
 See [Referral Contract](https://fos.ooo/document/docs/technical/referral-contract) and [Verify](https://fos.ooo/document/docs/technical/verification-contract).
 
 # Smart Contracts
 
-| Component | Responsibility | Network |
-| :--- | :--- | :--- |
-| FOSNFT | Minting, exact payment, retained admin funds, funded free positions | Robinhood |
-| ProcessorV2 | Authorized records, stored cycles, drand verification, allocations, recovery | Robinhood |
-| Referral | Independent plans, fixed direct attribution, upgrades, and payments | Robinhood |
-| Verify | Separate authenticity registry; current integrations do not mint a second NFT | Robinhood |
+The launch contracts operate on Robinhood Chain, chain ID **4663**. Blockscout lists the four contracts below as **Exact Match**. Use their linked contract pages for Solidity and ABI details.
 
-Only FOSNFT registers mint records with ProcessorV2. Verify is optional for FOSNFT and Referral and requires approval. ProcessorV2 does not directly issue Verify certificates in the supplied structure.
+| Contract | Responsibility | Address on Robinhood Chain |
+| :--- | :--- | :--- |
+| `FOSPrize` | Growth campaign | [`0x2e833e8Ed8ad6773F89530E1e9fd6CfA3c886887`](https://robinhoodchain.blockscout.com/address/0x2e833e8Ed8ad6773F89530E1e9fd6CfA3c886887?tab=contract) |
+| `ProcessorV3` | Cycles, drand verification, and allocations | [`0x56a8Cb2C78Fc82941314728Aeb83C84D2f7096aA`](https://robinhoodchain.blockscout.com/address/0x56a8Cb2C78Fc82941314728Aeb83C84D2f7096aA?tab=contract) |
+| `FOSNFTV3` | Collections and minting | [`0xA5f8d39fF1a94C28F63cbeDdb4dfE7c9601DDcCA`](https://robinhoodchain.blockscout.com/address/0xA5f8d39fF1a94C28F63cbeDdb4dfE7c9601DDcCA?tab=contract) |
+| `ReferralV3` | Referral plans | [`0xC67a34db1118345a82534A9CFF9e0E7939b001b8`](https://robinhoodchain.blockscout.com/address/0xC67a34db1118345a82534A9CFF9e0E7939b001b8?tab=contract) |
+| Verify | Authenticity registry | See the [Verify contract reference](https://fos.ooo/document/docs/technical/verification-contract) |
+
+Only `FOSNFTV3` registers mint records with `ProcessorV3`. Verify records eligible mints, initial referral registrations, and growth campaign allocations. Verify failures do not block minting or registration. A failed report to `FOSPrize` does not revert either transaction.
 
 ## Collection parameters
 
 The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 
-| Collection | Type ID | Nominal label | Admin fee | Admin per paid mint | Pool contribution per position |
+| Collection | Type ID | USD target | Admin fee | Admin per paid mint | Pool contribution per position |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | Buddy | 3 | $3 | 5% | $0.15 | $2.85 |
 | Samurai | 13 | $13 | 3% | $0.39 | $12.61 |
 | Noble | 25 | $25 | 2% | $0.50 | $24.50 |
 
-Dollar labels are product examples. Contract payments, contributions, allocations, and refunds use native ETH at the configured prices, with integer rounding. Read the selected cycle's settings before signing.
+The USD targets are $3/$13/$25 for Buddy, Samurai, and Noble, and $2/$5/$10 for referral plans. A dedicated pricing wallet automatically updates the contract’s ETH prices based on the market price of ETH. The owner does not hold this pricing role. Each price can change at most once per day, by up to 10% per change, and must stay within 25% to 400% of its deployment-day ETH price. During the growth campaign, each price must also stay within 20% of its ETH price when the campaign started. The exact transaction amount is determined by the ETH price stored in the contract.
 
 ## Authority and standards
 
-ProcessorV2 fixes the drand public key and seven-day refund delay at deployment. Capacity, contribution, allocation groups, and weighted-position settings are stored per cycle. Supported setting changes generally affect future cycles; an empty active cycle can be updated where the implementation permits. The administrator cannot supply an arbitrary random value, manually choose recipients, or withdraw the cycle pool.
+`ProcessorV3` fixes the drand public key and seven-day refund delay at deployment. Capacity, contribution, allocation groups, and weighted-position settings are stored per cycle. Supported setting changes generally affect future cycles; an empty active cycle can be updated where the implementation permits. The administrator cannot supply an arbitrary random value, manually choose recipients, or withdraw the cycle pool.
 
-Referral owner controls include plan prices, split rates, admin wallet, and Verify connection. Verify owner controls approved issuers, origin types, metadata configuration, and revocation. The current FOSNFT and Referral integrations use `certifyFromContract` to record authenticity without minting a second NFT. FOSNFT supplies `ORIGIN_LOTTERY`, its token ID and purchaser; initial Referral registration supplies `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification. Verify manual issuance and status interfaces must be described separately from its verified registry ABI. Record existence and current validity are distinct. This reference does not establish proxy architecture, timelocks, multisigs, or an independent audit.
+Ownership transfers in two steps. The current owner proposes the new wallet, and that wallet accepts. A cycle can hold at most 1,000 mint positions and must select at least one mint record. The token URI is limited to 256 bytes. During the growth campaign, admin wallets, free positions, and collection configuration are locked. The owner has no path to withdraw campaign funds. See the [Verify contract reference](https://fos.ooo/document/docs/technical/verification-contract) for registry permissions and integration behavior.
 
 ## Deployment validation
 
-Confirm complete addresses, chain ID, bytecode, verified ABI, constructor values, roles, and cycle settings in the selected environment. Shortened addresses are unsuitable for configuration. External protocol descriptions and the supplied implementation summary are not independent verification of deployed FOS code. Mainnet is chain 4663; testnet is 46630.
+Before integration, confirm the verified ABI, constructor values, roles, and stored settings for the intended contract on chain ID 4663.
 
 # Verify Contract
 
-Verify records authenticity and origin certifications for supported official events. FOSNFT and Referral call `certifyFromContract` without minting a second NFT. Verify does not hold allocation pools, run referrals, pay allocations, or perform recipient selection.
+Verify records authenticity and origin certifications for supported official events. `FOSNFTV3` and `ReferralV3` call `certifyFromContract` without minting a second NFT. Verify does not hold allocation pools, run referrals, pay allocations, or perform recipient selection.
 
 ## Origins
 
 | ID | Constant | Use |
 | ---: | :--- | :--- |
 | 1 | `ORIGIN_FREE_MINT` | Free mint/campaign |
-| 2 | `ORIGIN_LOTTERY` | Official FOSNFT cycle mint |
+| 2 | `ORIGIN_LOTTERY` | Official `FOSNFTV3` cycle mint |
 | 3 | `ORIGIN_STORY` | Story/content |
 | 4 | `ORIGIN_ADMIN` | Manual admin issuance |
 | 5 | `ORIGIN_REFERRAL` | Initial referral registration |
+| 6 | | Growth campaign allocations from `FOSPrize` |
 
 Origin configuration and source authorization must follow the verified registry ABI and deployed permissions.
 
@@ -310,24 +315,24 @@ Connected and authorized source contracts call `certifyFromContract`. Use the ve
 
 | Source event | Origin | Origin ID | Certified purchaser |
 | :--- | :--- | :--- | :--- |
-| FOSNFT mint | `ORIGIN_LOTTERY` (2) | FOSNFT `tokenId` | Purchaser recorded for that mint |
+| `FOSNFTV3` mint | `ORIGIN_LOTTERY` (2) | `FOSNFTV3` `tokenId` | Purchaser recorded for that mint |
 | Initial Referral registration | `ORIGIN_REFERRAL` (5) | `uint256(uint160(user))` | Registering `user` |
 
-Referral upgrades do not create a new certification. ProcessorV2 has no direct Verify integration in the supplied design. A registry record does not establish a second token or a guarantee of an allocation.
+Growth campaign recipients receive a Verify certificate with origin code `6`. Referral upgrades do not create a new registration certificate. Verify failures do not block minting or registration. `ProcessorV3` has no direct Verify integration in the supplied design. A registry record does not establish a second token or a guarantee of an allocation.
 
 ## Manual issuance
 
-Manual administrative issuance is separate from the FOSNFT and Referral certification paths. Use only the manual issuance capability, caller permissions, and arguments established by the verified registry ABI. If that manual path supports issuing a separate NFT, that token behavior applies only to manual issuance; it must not be inferred for `certifyFromContract`. No manual issuance signature is specified here.
+Manual administrative issuance is separate from the `FOSNFTV3` and `ReferralV3` certification paths. Use only the manual issuance capability, caller permissions, and arguments established by the verified registry ABI. If that manual path supports issuing a separate NFT, that token behavior applies only to manual issuance; it must not be inferred for `certifyFromContract`. No manual issuance signature is specified here.
 
 ## Registry reads
 
-Read the registry's origin, source contract, source identifier, certified purchaser, existence, and current validity using the capabilities exposed by the verified registry ABI. Exact accessor names, parameter types, return layouts, and status encodings must be confirmed against that ABI. A recorded purchaser identifies the certified event participant; it does not establish current ERC-721 ownership. Read FOSNFT ownership separately when a current holder is needed.
+Read the registry's origin, source contract, source identifier, certified purchaser, existence, and current validity using the capabilities exposed by the verified registry ABI. Exact accessor names, parameter types, return layouts, and status encodings must be confirmed against that ABI. A recorded purchaser identifies the certified event participant; it does not establish current ERC-721 ownership. Read `FOSNFTV3` ownership separately when a current holder is needed.
 
 Record existence and current validity are distinct. A record may remain present after revocation, so an existence-only check must not be presented as proof of active certification. Do not infer a verification result from a wallet address or token ID alone.
 
 ## Revocation
 
-Revocation is a separate registry capability restricted to the authority established by the verified registry ABI and deployed permissions. Confirm its callable interface and validity semantics before integration; no revoke signature or reason-code format is specified here. Revocation concerns certification validity and must not be presented as burning or transferring the linked FOSNFT. Manual issuance permission alone does not establish revocation authority.
+Revocation is a separate registry capability restricted to the authority established by the verified registry ABI and deployed permissions. Confirm its callable interface and validity semantics before integration; no revoke signature or reason-code format is specified here. Revocation concerns certification validity and must not be presented as burning or transferring the linked `FOSNFTV3`. Manual issuance permission alone does not establish revocation authority.
 
 ## Registry ABI reference
 
@@ -335,7 +340,7 @@ The following manual issuance, read, and revocation APIs are specified separatel
 
 | Specified API | Specified capability, subject to ABI confirmation |
 | :--- | :--- |
-| `adminMint(to, originTypeId, originId, uri)` | Manual issuance by the owner or `adminWallet`; separate from FOSNFT and Referral certification |
+| `adminMint(to, originTypeId, originId, uri)` | Manual issuance by the owner or `adminWallet`; separate from `FOSNFTV3` and Referral certification |
 | `getNftInfo` | Read the registered record and its origin information; confirm the returned fields and types |
 | `getStatus` | Read current validity: 0 `NOT_REGISTERED`, 1 `OFFICIAL_ACTIVE`, 2 `OFFICIAL_REVOKED` |
 | `isOfficial(tokenId)` | Check record existence only; may remain true for a revoked record and does not establish current validity |
@@ -343,11 +348,11 @@ The following manual issuance, read, and revocation APIs are specified separatel
 
 The specified record fields are `exists`, `active`, `originType`, `originContract`, `originId`, `minter`, and `createdAt`; confirm their availability and layout in the verified ABI. Interpret the recorded participant separately from current ownership of any linked NFT.
 
-Under the specified revocation semantics, revocation does not burn a manually issued NFT, transfer ownership, or erase the record or history. It does not burn or transfer the linked FOSNFT either. Manual issuance permission for `adminWallet` does not grant owner-only revocation authority. Use `getStatus` for current validity rather than relying on `isOfficial` alone. Any separate NFT issuance or ownership behavior described for `adminMint` applies only to that supported manual path, not to `certifyFromContract`.
+Under the specified revocation semantics, revocation does not burn a manually issued NFT, transfer ownership, or erase the record or history. It does not burn or transfer the linked `FOSNFTV3` either. Manual issuance permission for `adminWallet` does not grant owner-only revocation authority. Use `getStatus` for current validity rather than relying on `isOfficial` alone. Any separate NFT issuance or ownership behavior described for `adminMint` applies only to that supported manual path, not to `certifyFromContract`.
 
 ## Registry interface reference
 
-The registry specification describes the following capabilities independently of the current integration calls. Confirm each signature, return encoding and permission against the verified deployed registry ABI before use. These references do not establish that a FOSNFT mint or Referral registration creates an ERC-721 certificate.
+The registry specification describes the following capabilities independently of the current integration calls. Confirm each signature, return encoding and permission against the verified deployed registry ABI before use. These references do not establish that a `FOSNFTV3` mint or Referral registration creates an ERC-721 certificate.
 
 | Capability | Registry specification |
 | :--- | :--- |
@@ -368,21 +373,23 @@ The wallet transaction application and its keeper are separate from this documen
 
 ## Wallet and minting
 
-1. Confirm Robinhood chain ID: mainnet 4663 or testnet 46630. Use the matching verified addresses.
+1. Confirm Robinhood Chain ID 4663 and match the [launch addresses](https://fos.ooo/document/docs/technical/smart-contracts).
 2. Read the selected collection's active cycle, stored capacity, next position, and exact ETH purchase value.
-3. Display zero purchase value at positions 10, 100, 200, 300 and 400 under the protocol specification, plus gas. If FOSNFT reserves are insufficient, explain that the contract needs funding; paying the ordinary price cannot bypass the position.
-4. Submit the normal FOSNFT mint call using its verified ABI. Refresh state after a receipt and handle next-position races.
-5. At the final position, show that the cycle closed and its future beacon was committed. The next cycle is immediately open; completion of the closed cycle is a separate action.
+3. Display zero purchase value at positions 10, 100, 200, 300 and 400 under the protocol specification, plus gas. If `FOSNFTV3` reserves are insufficient, explain that the contract needs funding; paying the ordinary price cannot bypass the position.
+4. Submit the normal `FOSNFTV3` mint call using its verified ABI. Refresh state after a receipt and handle next-position races.
+5. At the final position the cycle closes, commits to the current drand round plus 100, and immediately opens the next cycle. The keeper checks every 8 seconds. At three seconds per beacon, separate finalization normally occurs about 5 minutes after closure.
+
+A cycle can hold at most 1,000 mint positions and must select at least one mint record. The token URI is limited to 256 bytes. Verify failures do not block minting or registration. A failed report to `FOSPrize` does not revert either transaction.
 
 ## Mint-assisted finalization
 
-After 90 seconds from cycle closure, the app attempts to retrieve the eligible committed signature and include finalization with a user's mint. Explain any additional gas before signing. Signature-fetch, preparation, race, or completion failures must fall back safely so a valid ordinary mint can still proceed. Do not present successful finalization as guaranteed by a successful ordinary mint.
+After 6.5 minutes from cycle closure, the app attempts to retrieve the eligible committed signature and include finalization with a user's mint. Explain any additional gas before signing. Signature-fetch, preparation, race, or completion failures must fall back safely so a valid ordinary mint can still proceed. Do not present successful finalization as guaranteed by a successful ordinary mint.
 
 ## Public finalization action
 
-After three minutes from closure, show the action only when the exact signature is available. Poll every 30 seconds while the page is in the foreground, and refresh on return. A user without a connected wallet is prompted to connect. After another caller or the current user completes the cycle, refresh allocations and hide the action. Recheck terminal status before submission; stale transactions can revert and spend gas.
+After 7 minutes from closure, show the action only when the exact signature is available. A user without a connected wallet is prompted to connect. After another caller or the current user completes the cycle, refresh allocations and hide the action. Recheck terminal status before submission; stale transactions can revert and spend gas.
 
-The contract permits anyone to finalize once the committed signature and time checks are satisfied. The app thresholds control presentation and assistance, not exclusive execution rights. Use the verified ABI for `finalizeDraw`; do not guess parameter types from its name.
+The contract permits anyone to finalize once the committed signature and time checks are satisfied. The app measures its presentation and assistance thresholds from closure. The contract verifies the committed BLS signature on-chain. Use the verified ABI for `finalizeDraw`; do not guess parameter types from its name.
 
 ## Refund and deferred payments
 
@@ -394,11 +401,11 @@ Show direct transfer receipts separately from deferred `pendingWithdrawals`. Rej
 
 Read current plan prices and rates. Offer registration once per wallet, valid direct attribution or zero address, and upgrades only to higher plans. Read `getUpgradeCost` before signing. Preserve `referredBy` and show that the referrer's active plan determines the share of each payment. Referral `claim()` differs from admin `withdraw()`.
 
-The current FOSNFT and Referral integrations record authenticity through `certifyFromContract` without minting a second NFT. FOSNFT submits `ORIGIN_LOTTERY`, its token ID and the purchaser. Initial Referral registration submits `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification in this path. Verify is a separate registry; its manual-issuance capabilities, read interfaces and revocation permissions must be checked against the verified registry ABI separately from these integration calls. Record existence does not establish current validity.
+The current `FOSNFTV3` and `ReferralV3` integrations record authenticity through `certifyFromContract` without minting a second NFT. `FOSNFTV3` submits `ORIGIN_LOTTERY`, its token ID and the purchaser. Initial `ReferralV3` registration submits `ORIGIN_REFERRAL`, `uint256(uint160(user))` and the user. Referral upgrades do not create a new registration certification in this path. Verify is a separate registry; its manual-issuance capabilities, read interfaces and revocation permissions must be checked against the verified registry ABI separately from these integration calls. Record existence does not establish current validity.
 
 ## Operational views
 
-Expose collection/cycle IDs, stored settings, closure time, committed drand round and scheduled time, signature availability, finalization/refund receipts, selected records, direct payments, and deferred claims. Display FOSNFT free-position funding separately from keeper gas. Use the configured indexer rules for leaderboard points and campaign snapshots; referral upgrades do not create another direct registration.
+Expose collection/cycle IDs, stored settings, closure time, committed drand round and scheduled time, signature availability, finalization/refund receipts, selected records, direct payments, and deferred claims. Display free-position funding separately from keeper gas. Use the [leaderboard rules](https://fos.ooo/document/docs/leaderboard) for scoring and on-chain [campaign state](https://fos.ooo/document/docs/technical/campaign-contract) for distributions.
 
 # Keeper & Funding Operations
 
@@ -406,18 +413,18 @@ Expose collection/cycle IDs, stored settings, closure time, committed drand roun
 
 | Location | Purpose | Effect of insufficient funds |
 | :--- | :--- | :--- |
-| FOSNFT contract | Pay the pool contribution of each free position | The affected cycle stops at the free position until FOSNFT is funded |
+| `FOSNFTV3` contract | Pay the pool contribution of each free position | The affected cycle stops at the free position until `FOSNFTV3` is funded |
 | Keeper transaction wallet | Pay network gas for finalization transactions | Automatic submission pauses; other callers can still finalize with their own gas |
 
-Cycle contributions already reside in ProcessorV2. Routine finalization does not require an extra deposit into ProcessorV2. Do not use allocation pools or deferred liabilities as an operating budget.
+Cycle contributions already reside in `ProcessorV3`. Routine finalization does not require an extra deposit into `ProcessorV3`. Do not use allocation pools or deferred liabilities as an operating budget.
 
-## FOSNFT reserve management
+## `FOSNFTV3` reserve management
 
-Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle. Keep enough FOSNFT funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. `FOSNFTV3` supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient `FOSNFTV3` funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle. Keep enough `FOSNFTV3` funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
 
 ## Keeper cycle
 
-A keeper reads `getPendingDraws`, retrieves the exact committed evmnet signature, and submits `finalizeDraw` once eligible. The caller pays transaction gas. Any independent caller can submit the same eligible signature and obtain the same deterministic result for the stored cycle.
+Every 8 seconds the keeper checks `getPendingDraws` and retrieves the exact committed evmnet signature to submit via `finalizeDraw`. Closure opens the next cycle immediately and commits to the current drand round plus 100. Three-second beacons put normal completion about 5 minutes after closure. Any caller can submit a separate finalization transaction with the same signature once BLS, time, and cycle-state checks pass. The caller pays gas.
 
 If another caller completes the cycle first, refresh the terminal state. Temporary RPC or beacon-access failures can delay delivery; the public signature does not let the caller choose recipients.
 
@@ -427,17 +434,17 @@ Finalization gas depends on the deployed code path, cycle configuration, network
 
 ## Public completion and recovery
 
-A funded keeper is the usual delivery path. After 90 seconds, the main app attempts mint-assisted completion; after three minutes, it exposes a user action when the signature exists. Any independent client may call the public finalization function once its contract conditions are met. All callers pay their own gas and obtain the same deterministic selection for the same committed signature and stored cycle.
+From 6.5 minutes after closure, the app attempts completion with a mint. From 7 minutes, it shows manual finalization when the exact signature is available. Independent clients can finalize as soon as the contract conditions are met.
 
 After seven days, a closed and unfinalized cycle is eligible for `refundRound`, which returns pool contributions rather than admin fees or gas. It requires an explicit transaction and has no dedicated app button in the supplied implementation. Once refunded, the cycle cannot be finalized. See [mechanics](https://fos.ooo/document/docs/protocol/mechanics) for exact conditions and deferred claims.
 
 # Security & Validation
 
-This reference describes the supplied ProcessorV2 implementation summary and other project specifications. The repository does not include verified Solidity source, a deployment ABI bundle, or independent audit reports. Validate the deployed implementation and constructor values separately.
+This reference describes the supplied `ProcessorV3` implementation summary and other project specifications. The repository does not include verified Solidity source, a deployment ABI bundle, or independent audit reports. Validate the deployed implementation and constructor values separately.
 
 ## Beacon and selection checks
 
-- Verify the immutable evmnet public key, network identity, three-second period, beacon schedule, and 20-round future commitment.
+- Verify the immutable evmnet public key, network identity, three-second period, beacon schedule, and 100-round future commitment.
 - Bind verification to the exact beacon committed at cycle closure; reject invalid signatures and submission before its scheduled time.
 - Match the contract's exact hash encodings, collection/cycle identifiers, pool order, and entry-removal rules when reproducing selection.
 - Remove every weighted copy of a selected mint record; allow separate records with the same recipient wallet.
@@ -452,19 +459,23 @@ Finalization must be exactly once. A refund requires closure, no finalization, a
 
 ## Funds, permissions, and claims
 
-- Only authorized FOSNFT registrations may create cycle records with matching contributions.
-- Free positions require zero purchase value and enough FOSNFT funding. Paid value cannot skip them.
+- Only authorized `FOSNFTV3` registrations may create cycle records with matching contributions.
+- Free positions require zero purchase value and enough `FOSNFTV3` funding. Paid value cannot skip them.
 - Current-cycle reserve protection does not budget future cycles; retain additional operating reserves.
 - Pool funds and pending user liabilities cannot be treated as available admin or campaign funds.
 - Rejected direct allocations or refunds must create correct deferred balances, and claims must resist reentrancy and double collection.
 - Referral registration is once per wallet, with fixed non-self direct attribution, exact pricing, higher-plan-only upgrades, and the referrer's current rate.
 - Verify issuance requires approval, and revoked certificates preserve existence and ownership while reporting inactive status.
 
+Ownership transfers in two steps. The current owner proposes the new wallet, and that wallet accepts. A cycle can hold at most 1,000 mint positions and must select at least one mint record. The token URI is limited to 256 bytes. Verify failures do not block minting or registration. A failed report to `FOSPrize` does not revert either transaction.
+
+During the growth campaign, admin wallets, free positions, and collection settings are locked. The owner has no path to withdraw campaign funds.
+
 ## Delivery and application behavior
 
-A compromised public API must not make an invalid beacon signature acceptable. Beacon outages, RPC failures, or insufficient sender gas can delay finalization. Check the app's 90-second mint-assisted path, three-minute public action, foreground polling, and ordinary-mint fallback. Verify that a stale finalization does not block ordinary minting.
+The contract verifies the committed BLS signature on-chain. Beacon outages, RPC failures, or insufficient sender gas can delay finalization. The keeper checks every 8 seconds. Check mint-assisted finalization from 6.5 minutes and manual finalization with an available signature from 7 minutes after closure. A stale finalization must still allow an eligible ordinary mint.
 
-Keep unavailable signatures and pending cycles visible. Do not substitute a server-selected result. Monitor FOSNFT reserves separately from keeper gas. Independent callers can finalize eligible cycles, but someone still has to send and pay for a transaction. Network fees, completion time, and service uptime are variable.
+Keep unavailable signatures and pending cycles visible. Do not substitute a server-selected result. Monitor `FOSNFTV3` reserves separately from keeper gas. Independent callers can finalize eligible cycles, but someone still has to send and pay for a transaction. Network fees, completion time, and service uptime are variable.
 
 Use audited source, verified roles, appropriate key protection, and meaningful contract tests before relying on deployment claims. These are validation requirements, not certifications provided by the documentation site.
 
@@ -478,7 +489,7 @@ Use audited source, verified roles, appropriate key protection, and meaningful c
 | Samurai | 13 | $13 | 3% | $0.39 | $12.61 |
 | Noble | 25 | $25 | 2% | $0.50 | $24.50 |
 
-Dollar labels are product examples. Contract payments, contributions, allocations, and refunds use native ETH at the configured prices, with integer rounding. Read the selected cycle's settings before signing.
+The USD targets are $3/$13/$25 for Buddy, Samurai, and Noble and $2/$5/$10 for referral plans. A dedicated pricing wallet automatically updates the contract’s ETH prices based on the market price of ETH. The owner does not hold this pricing role. Each price can change at most once per day, by up to 10% per change, and must stay within 25% to 400% of its deployment-day ETH price. During the growth campaign, each price must also stay within 20% of its ETH price when the campaign started. The exact transaction amount is determined by the ETH price stored in the contract. Pool contributions, allocations, and refunds use native ETH with integer rounding.
 
 
 
@@ -488,7 +499,7 @@ Pool contribution percentages describe payment accounting, not an individual fin
 
 The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values.
 
-A 500-position cycle contains 495 paid positions and five gas-only positions, or 1% of positions. At the nominal product labels, the following accounting illustration excludes gas, operating costs and integer rounding. It does not quote a live ETH price or promise USD value.
+Outside the growth campaign, the following illustration assumes the collection retains its admin fees. A 500-position cycle contains 495 paid positions and five gas-only positions, or 1% of positions. At the nominal product labels, the following accounting illustration excludes gas, operating costs and integer rounding. It does not quote a live ETH price or promise USD value.
 
 | Collection | Paid inflow | Admin fees | Free funding | Net reserve increase | Cycle pool |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -496,7 +507,7 @@ A 500-position cycle contains 495 paid positions and five gas-only positions, or
 | Samurai | $6,435.00 | $193.05 | $63.05 | $130.00 | $6,305.00 |
 | Noble | $12,375.00 | $247.50 | $122.50 | $125.00 | $12,250.00 |
 
-Paid inflow = cycle pool + net reserve increase. A positive full-cycle net reserve increase does not guarantee enough cash at the next free position. FOSNFT must hold the required contribution when each free position is reached. Existing liabilities, reserve protection, gas and operating needs remain separate.
+Paid inflow = cycle pool + net reserve increase. A positive full-cycle net reserve increase does not guarantee enough cash at the next free position. `FOSNFTV3` must hold the required contribution when each free position is reached. Existing liabilities, reserve protection, gas and operating needs remain separate.
 
 For a cycle with capacity `N`, `F` free positions, configured price `P`, and admin fraction `a`, before integer rounding:
 
@@ -512,9 +523,9 @@ A negative reserve change requires carried funding or top-ups. Read each cycle's
 
 ## Recurring free positions and liquidity
 
-Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. FOSNFT supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient FOSNFT funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
+Positions 10, 100, 200, 300 and 400 have zero purchase value in every cycle under the protocol specification. The purchaser still pays network gas. `FOSNFTV3` supplies the full configured pool contribution from its balance. Positions 10 and 100 are also double-weighted. A free mint cannot proceed without sufficient `FOSNFTV3` funding; sending the ordinary purchase price cannot bypass it. Withdrawal protection for active-cycle free positions does not budget every future cycle.
 
-Keep enough FOSNFT funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
+Keep enough `FOSNFTV3` funding for each upcoming free contribution and an appropriate future-cycle reserve. Check timing and actual balances before minting or withdrawing; finalization gas is a separate keeper budget.
 
 ## Refund accounting
 
@@ -526,252 +537,81 @@ The direct referrer's active $2/$5/$10 plan determines 50%/60%/82% of a registra
 
 The administrative allocation varies with the direct referrer’s active nominal $2, $5 or $10 plan: 50%, 40% or 18% of the payment, respectively, or 100% without a direct referrer. These are the amounts remaining after the direct-referral commission, not a statement that the complete allocation is transferred to one wallet. Campaign funding is limited to genuinely available funds after reserved contributions and liabilities.
 
-Campaign funding must use genuinely available admin funds after user liabilities and appropriate current/future reserve budgets. It cannot consume ProcessorV2 pools. See [operations](https://fos.ooo/document/docs/technical/operations).
+During the growth campaign, admin fees from paid mints and the administrative allocation from referral plan payments flow into `FOSPrize`. Cycle pools and deferred user transfers stay outside campaign funding. For the reserve illustration above, a collection retains paid-mint admin fees outside the campaign. See [growth campaign rules](https://fos.ooo/document/docs/campaigns/growth) and [operations](https://fos.ooo/document/docs/technical/operations).
 
-# Community & Growth
+# Community & Incentives
 
-## Recognition points
+Buddy, Samurai, and Noble mints award 2, 4, and 6 points respectively, including gas-only mints. On initial registration, the buyer and their direct referrer each receive 1, 2, or 3 points for a $2, $5, or $10 plan respectively. An upgrade awards only the buyer the difference between the two plans’ point values. The direct referrer receives no upgrade points. Deployer, keeper, and contract admin wallets receive no points and are excluded from the user count. A counted user is an eligible wallet with at least one point.
 
-| Action | Product score |
-| :--- | ---: |
-| Valid direct referral registration | +1 |
-| Buddy purchase | +2 |
-| Samurai purchase | +4 |
-| Noble purchase | +6 |
-
-Referral `referralCount` records direct registrations; `purchaseCount[user][type]` records collection activity. The final app/indexer must define the ranking period, free-position treatment, and tie-breaking. Referral upgrades change the plan and commission rate, not the number of direct registrations; no new upgrade-points rule is supplied.
-
-Points are recognition metrics and are distinct from collectible selection weight and referral commissions. Changing a referral plan does not change the first-five-position double-weight rule in a selection.
-
-## Genesis access
-
-The roadmap proposes social verification through X, Discord, YouTube, and Telegram, followed by a gas-only Genesis campaign for eligible wallets. Actual launch dates, quotas, proof format, and early-adopter benefits require campaign configuration. Genesis eligibility must not be confused with the two configured ordinary cycle positions that are free for the buyer.
+Points measure participation. Cycle selection weights and direct-referral commissions follow their own contract rules.
 
 ## Growth campaign
 
-The planned separate campaign targets 5,000 users and a 30-day window, with milestones and a top-three 50/30/20 split. Activation, funds, deployment, and snapshots are not verified by the supplied deployment evidence. Any funding must use available admin receipts after free-position reserves and deferred user liabilities, never ProcessorV2's cycle pool.
+`FOSPrize` starts the 30-day growth campaign automatically when the eligible wallet count reaches 5,000. Campaign points start at zero and the triggering transaction contributes neither points nor funds. Eligible admin receipts fund milestone allocations at a 50/30/20 split. Ties favor the wallet that first reached the tied score.
 
-See [Leaderboard](https://fos.ooo/document/docs/leaderboard), [Campaigns](https://fos.ooo/document/docs/campaigns), [campaign design](https://fos.ooo/document/docs/technical/campaign-contract), and the [16-phase roadmap](https://fos.ooo/document/docs/roadmap).
+See [Leaderboard](https://fos.ooo/document/docs/leaderboard), [Campaigns](https://fos.ooo/document/docs/campaigns), and the [growth campaign rules](https://fos.ooo/document/docs/campaigns/growth).
 
-# Campaign & Leaderboard Design
+# Campaign Contract
 
-The roadmap describes a separate growth campaign targeting 5,000 users, a 30-day window, milestones $20k/$50k/$100k/$200k/$500k/$1M/$2M, and 50/30/20 allocations to the top three leaderboard accounts. The supplied specification does not supply a campaign ABI, deployment, automatic activation proof, or funded milestone state. Those remain design targets rather than live guarantees.
+`FOSPrize` is deployed on Robinhood Chain (4663) with fixed growth campaign rules. The 30-day campaign starts automatically when the eligible user count reaches **5,000 wallets**. See the [contract address and explorer](https://fos.ooo/document/docs/technical/smart-contracts).
 
-## Funding boundary
+## Start and scoring
 
-Only available admin funds may be committed to a campaign. The administrative allocation is an accounting share distinct from its configured receiving wallet. The referral administrative allocation varies with the direct referrer's active nominal $2/$5/$10 plan (50%/40%/18%), or 100% without a referrer. FOSNFT retains collection-specific admin fees (5%/3%/2%) but must reserve funding for remaining free positions. Neither ProcessorV2 pools nor deferred user payments may be redirected as campaign revenue.
+Deployer, keeper, and contract admin wallets receive no points and are excluded from the user count. A counted user is an eligible wallet with at least one point. The transaction that starts the campaign contributes neither points nor funds to the campaign. Everyone starts with zero campaign points.
 
-The supplied summary does not establish automatic routing to a campaign vault. Publish that adapter/funding implementation before treating it as active.
+Buddy, Samurai, and Noble mints award 2, 4, and 6 points respectively, including gas-only mints. On initial registration, the buyer and their direct referrer each receive 1, 2, or 3 points for a $2, $5, or $10 plan respectively. An upgrade awards only the buyer the difference between the two plans’ point values. The direct referrer receives no upgrade points. Ties go to the wallet that reached the tied score first. Points do not guarantee an allocation.
 
-## Required campaign specification
+## Funding and milestones
 
-Confirm the user-count source, activation authority/date, funding window, incremental versus cumulative milestone funding, unique snapshots, tie-break rules, rounding, claim eligibility, and recovery behavior. A dollar milestone table is arithmetic, not evidence that funds exist. Do not allocate the same funded balance again at multiple milestones.
+Initial funding is the nominal equivalent of **$1,000 in ETH**. During the campaign, admin fees from paid mints and the administrative allocation from referral plan payments flow into the campaign. Cycle pools and deferred user transfers stay outside campaign funding.
 
-## Leaderboard
+Milestones are based on cumulative campaign receipts. ETH thresholds were fixed at deployment using **$1,653.49 per ETH**. The ETH amounts below are rounded for display.
 
-Application/indexer scoring is valid direct referral registration +1 to the direct referrer, referral upgrade 0, Buddy mint +2, Samurai mint +4, and Noble mint +6. Mint points include gas-only positions. Count successful activity once; apply UTC boundaries to daily and weekly periods. Publish the exact weekly cutoff, snapshot, and tie-break rules for the campaign.
+| Total campaign receipts | ETH |
+| :--- | ---: |
+| $1,000 | 0.6048 |
+| $2,000 | 1.2096 |
+| $5,000 | 3.0239 |
+| $10,000 | 6.0478 |
+| $20,000 | 12.0956 |
+| $50,000 | 30.2391 |
+| $100,000 | 60.4781 |
+| $200,000 | 120.9563 |
+| $500,000 | 302.3907 |
+| $1,000,000 | 604.7814 |
+| $2,000,000 | 1,209.5628 |
 
-The supplied summary provides `referralCount` and `purchaseCount`; those counters do not establish an on-chain global ranking, time-window attribution, or campaign settlement. Campaign eligibility, snapshots, tie-breaks and funded allocations follow separately published campaign rules. Points do not guarantee an allocation.
+At a milestone, the unpaid amount is split **50%, 30%, and 20%** among the current first, second, and third ranked wallets. The first distribution requires all three wallets to have at least **10 campaign points each**. When a rank has no eligible recipient, its share carries forward to the next distribution.
 
-The campaign is separate from the collection cycle's 17-record selection. Its planned three-account 50/30/20 split must not be confused with the cycle's 1/6/10 collectible groups. See [Growth Campaign](https://fos.ooo/document/docs/campaigns/growth).
+## Settlement and deferred transfers
+
+At the end of 30 days, the remaining distributable balance goes to the top three in the same proportions. With two eligible recipients, the balance is split in the ratio **50:30**. One eligible recipient receives the full balance. If nobody qualifies, the balance returns to the deployer.
+
+A failed transfer stays recorded indefinitely for the original recipient. That recipient can withdraw it, and anyone can retry the transfer to the same recipient. Campaign recipients receive a Verify certificate with origin code `6`.
+
+## Contract permissions
+
+The deployer can recover only the initial principal, and only once six months have elapsed since deployment without the campaign starting. During the campaign, admin wallets, free positions, and collection settings are locked. The owner has no withdrawal path for campaign funds. [Pricing limits](https://fos.ooo/document/docs/market-insights/economics) also apply throughout the campaign.
+
+## Integration and indexing
+
+Verify failures do not block minting or registration. A failed report to `FOSPrize` does not revert either transaction. Count each successful scoring event once and use UTC boundaries for daily and weekly application/indexer views. Campaign ranking and distributions follow the on-chain state. Read the verified ABI before integrating campaign calls. See [Leaderboard](https://fos.ooo/document/docs/leaderboard).
 
 # Public Roadmap
 
-This is a development roadmap, not evidence that every feature has launched. The current core specification places user-facing contracts on Robinhood Chain, uses drand evmnet signatures verified by ProcessorV2, and provides three referral plans. Genesis/campaign contracts, launch status, and future features need separate deployment confirmation.
+## Community access
 
-## Phase 1 — Community Introduction & Whitelist Access Program
+See the [Whitelist](https://fos.ooo/document/docs/campaigns/whitelist) and [Free Mint](https://fos.ooo/document/docs/campaigns/free-mint) pages for Genesis participation rules.
 
-This phase focuses on onboarding the first members of the ecosystem and establishing a foundation of verified early supporters.
+## Public protocol
 
-- Launch of the official website and ecosystem overview
-- Introduction of the FOS Protocol across the community channels
-- Opening of the Whitelist Access Program for early adopters
-- Participation-based tasks designed to help users learn about the platform and engage with the community
-- Whitelisted users receive priority access to the next participation stage
+The launch contracts on Robinhood Chain (4663) support collectible minting, promotional distributions, direct referrals, and Verify authenticity records. Cycles use their stored settings, commit to future drand beacons when they close, and complete separately after on-chain verification. See the [protocol overview](https://fos.ooo/document/docs/protocol) and [contract addresses](https://fos.ooo/document/docs/technical/smart-contracts).
 
-The Whitelist is a contribution-based access layer, not a financial feature. It is designed to recognize genuine community participation rather than speculation.
+## Growth campaign
 
-## Phase 2 — Genesis Free-Mint Access (Whitelisted Users Only)
+The deployed `FOSPrize` contract starts its 30-day growth campaign automatically when the eligible user count reaches 5,000 wallets. A wallet counts once it has at least one point. Deployer, keeper, and contract admin wallets are excluded.
 
-Following the whitelist period, a dedicated Free-Mint Campaign is opened exclusively to verified members.
-
-- Whitelisted users may mint selected FOS Digital Collectibles
-- Participation requires network gas only (no protocol fee during this window)
-- Genesis assets and any ProcessorV2 cycle eligibility must follow the separately published campaign configuration
-- The objective of this phase is to reward early contributors and establish the first active user base
-
-This phase reinforces our principle of accessibility and loyalty recognition, while remaining fully aligned with the protocol's product-first architecture.
-
-## Phase 3 — Limited-Access Application Release (Stability Validation Stage)
-
-Before enabling full public access, the platform enters a restricted availability period.
-
-- The application is opened to a limited number of users
-- System performance, UX behavior, and contract execution are monitored
-- Feedback from real-world usage is incorporated
-- Technical and operational stability are validated
-
-Only after the protocol demonstrates reliability in this controlled environment does the platform proceed to full availability.
-
-## Phase 4 — Public Launch & Open Access
-
-After stability validation, the protocol becomes publicly accessible.
-
-- Full public access to the application
-- Ongoing onboarding of new participants
-- Continued growth through community-driven initiatives
-- Expansion of ecosystem transparency and engagement tools
-
-Cycles follow their stored settings and asynchronous randomness lifecycle. Authorized owner controls and public-beacon delivery operations remain part of the documented architecture.
-
-## Phase 5 — Growth Campaign (Activated at 5,000 Users)
-
-Once the ecosystem reaches 5,000 verified participants, the protocol activates a time-limited Growth Campaign Layer as defined in the technical and economic documentation.
-
-- The campaign operates for a predefined time window
-- A separately configured campaign may receive available admin funds after free-position reserves and deferred-user liabilities
-- Distributions occur based on milestone thresholds
-- Allocation follows a published structure and is tied to leaderboard performance and contribution ranking
-
-Participation in the campaign is optional, does not affect product purchase consideration, and remains strictly promotional in nature.
-
-## Phase 6 — FOS Lab: Innovation Playground
-
-FOS Lab is where new ideas are born, tested, and refined together with the community.
-
-This is a controlled experimental environment where we introduce and test new participation mechanics, new pool structures, and new interaction models — without affecting the stability of the live system.
-
-**What users get:**
-- Early access to experimental features
-- A safe testing space separate from the main platform
-- Opportunities to share feedback and influence feature development
-- A community-driven innovation loop
-
-FOS Lab is where ideas evolve into real features.
-
-## Phase 7 — Desktop Experience Upgrade
-
-FOS expands beyond mobile with a fully-optimized desktop experience designed for active users and long session interaction.
-
-**What users get:**
-- A redesigned interface for large screens
-- Enhanced navigation and workspace layout
-- Better visibility of cycles, history, and activity
-- A smoother, more efficient user workflow
-
-Whether you're on mobile or desktop, FOS delivers a consistent, high-quality experience.
-
-## Phase 8 — Expanded Wallet Support
-
-FOS becomes even more accessible by supporting a wider range of Web3 wallets.
-
-**What users get:**
-- Support for more browser and mobile wallets
-- WalletConnect integration for universal access
-- Smoother onboarding for new users
-- Future-ready design for smart-wallet standards
-
-Our goal is simple: use the wallet you like — and connect instantly.
-
-## Phase 9 — Multi-Chain Expansion
-
-FOS expands to compatible EVM networks through a security-first rollout strategy.
-
-**What users get:**
-- Access to FOS across multiple chains
-- Faster transaction options depending on network
-- Broader ecosystem participation
-- Seamless experience across supported networks
-
-Expansion follows a careful, audit-guided deployment path to ensure stability and trust.
-
-## Phase 10 — Dashboard V2: Transparency Reinvented
-
-Dashboard V2 introduces a new level of clarity, insight, and system visibility.
-
-**What users get:**
-- Deeper participation and engagement analytics
-- Clear contribution and cycle activity views
-- Historical timeline of ecosystem behavior
-- Real-time system and transaction insights
-
-Dashboard V2 strengthens our commitment to openness, fairness, and transparency.
-
-## Phase 11 — Advanced User Profile
-
-Built on the foundation of Dashboard V2, the Advanced User Profile transforms the wallet into a living participation identity.
-
-**What users get:**
-- Profile identity with optional avatar
-- Personal activity timeline
-- Participation footprint and engagement history
-- Non-financial reputation indicators
-
-Profiles reflect how users grow inside the ecosystem, not just what they hold.
-
-## Phase 12 — Priority Access Mode
-
-Active and committed users gain access to exclusive early-entry opportunities in selected cycles.
-
-**What users get:**
-- Early participation windows for top contributors
-- Access opportunities based on engagement and consistency
-- Recognition through participation effort — not entitlement
-- Occasional access to special pools and events
-
-This feature celebrates loyal members who help grow and support the ecosystem.
-
-## Phase 13 — Loyalty Framework
-
-A structured loyalty layer that acknowledges long-term participation and positive ecosystem behavior.
-
-**What users get:**
-- Progression based on engagement consistency
-- Recognition for holding collectibles
-- Participation-based milestones
-- Community-value alignment
-
-The loyalty framework is built on trust, contribution, and continuity.
-
-## Phase 14 — Time-Based Digital Collectibles
-
-Collectibles that evolve over time through progressive engagement and responsible holding behavior.
-
-**What users get:**
-- Unlockable attributes over time
-- Holding-based collectible progression
-- Optional transformation mechanics
-- A visual reflection of participation history
-
-Time becomes part of the collectible's story and identity.
-
-## Phase 15 — Missions & Group Participation Quests
-
-Participation becomes collaborative and goal-driven through personal and group missions.
-
-**Individual Missions:**
-- Engage across cycles
-- Complete activity milestones
-- Unlock progression achievements
-
-**Group (Squad) Missions:**
-- Team-based participation journeys
-- Shared targets and milestones
-- Cooperative progress experiences
-
-This transforms ecosystem participation into an interactive community adventure.
-
-## Phase 16 — Community Voting & Participation Governance
-
-A gradual introduction of responsible user-driven decision participation.
-
-**What users get:**
-- Voting on selected feature proposals
-- Participation-aligned voting conditions
-- Optional gated voting groups
-- Feedback-guided evolution of the ecosystem
-
-Governance is introduced thoughtfully — step-by-step, with stability first.
+The triggering transaction contributes neither points nor funds to the campaign. Campaign points start at zero. Paid mint admin fees and the administrative allocation from referral payments fund the campaign during the 30-day period. Milestone distributions use current campaign rankings and a 50%, 30%, and 20% split. See the [campaign rules and thresholds](https://fos.ooo/document/docs/campaigns/growth).
 
 # Digital Collectibles & Loyalty Research
 
@@ -786,7 +626,7 @@ Governance is introduced thoughtfully — step-by-step, with stability first.
 | ERC-721 specifies non-fungible ownership and transfers | ERC-721 standard [3] | Asset ownership and certificate status can be inspected separately |
 | drand implements threshold-signature verification and an EVM-compatible BN254 scheme | Cryptographic implementation [4] | Public signature verification is a documented protocol capability; FOS constructor settings still require verification |
 
-The supplied FOS summary specifies evmnet, three-second beacons, an immutable public key, and commitment to a beacon 20 rounds ahead. Those deployment details are project-supplied information; upstream protocol code does not independently confirm them. Direct public-beacon API access and deployed FOS code were not verified in this review.
+FOS uses drand evmnet with three-second beacons, a deployment-fixed BLS public key, and a commitment to a beacon 100 rounds ahead of cycle closure. See [platform infrastructure](https://fos.ooo/document/docs/protocol/platform) and the [launch contract overview](https://fos.ooo/document/docs/technical/smart-contracts) for FOS deployment details.
 
 ## User segments and product fit
 
@@ -801,9 +641,9 @@ These segments are product-fit hypotheses. Network registries, standards, and cr
 
 ## Accessibility and sustainability
 
-Nominal collection labels are $3, $13, and $25; actual amounts use configured ETH prices. The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values. A cycle contains 495 paid positions and five gas-only positions, or 1% of positions. FOSNFT pays the full contribution for each gas-only position.
+Nominal collection labels are $3, $13, and $25; actual amounts use configured ETH prices. The protocol cycle specification uses 500 mint positions, 17 selected mint records, double selection weight for positions 1–100, and gas-only positions 10, 100, 200, 300 and 400 in every collection cycle. Each cycle’s actual on-chain configuration is authoritative for its execution. Read its stored capacity, contribution, recipient groups and weighted positions before signing; the interface must display the selected cycle’s values. A cycle contains 495 paid positions and five gas-only positions, or 1% of positions. `FOSNFTV3` pays the full contribution for each gas-only position.
 
-Pool fractions per paid mint are 95%, 97%, and 98%. These are accounting shares, not individual returns. Paid inflow equals the cycle pool plus net reserve increase. A positive full-cycle net reserve increase does not guarantee enough cash at the next free position. FOSNFT must hold the required contribution when each free position is reached. Existing liabilities, reserve protection, gas and operating needs remain separate. See [economics](https://fos.ooo/document/docs/market-insights/economics).
+Pool fractions per paid mint are 95%, 97%, and 98%. These are accounting shares, not individual returns. Outside the growth campaign, paid inflow equals the cycle pool plus net reserve increase. A positive full-cycle net reserve increase does not guarantee enough cash at the next free position. `FOSNFTV3` must hold the required contribution when each free position is reached. Existing liabilities, reserve protection, gas and operating needs remain separate. See [economics](https://fos.ooo/document/docs/market-insights/economics).
 
 ## Comparative criteria
 
@@ -829,7 +669,7 @@ Record reporting period, network, verified addresses, successful receipts, and d
 | Question | Information to expose | Verification basis |
 | :--- | :--- | :--- |
 | Which collectible did I receive? | Token, collection, position, recorded purchaser, current ownership | Successful mint receipt and ERC-721 ownership [3] |
-| How was the cycle committed? | Stored rules, closure time, exact future beacon round | ProcessorV2 cycle state and verified code |
+| How was the cycle committed? | Stored rules, closure time, exact future beacon round | `ProcessorV3` cycle state and verified code |
 | How was selection reproduced? | Public signature, fixed key, exact hash encodings, pool ordering, selected records | On-chain verification and public selection function; drand scheme context [4] |
 | Can anyone complete it? | Eligible beacon, pending cycles, public finalization, transaction costs | Verified ABI, current state, and finalization receipts |
 | Was the allocation or refund paid? | Amount, transfer result, deferred liability, claim receipt | Contract accounting and confirmed transactions |
@@ -839,7 +679,7 @@ Record reporting period, network, verified addresses, successful receipts, and d
 
 The final mint closes its cycle, records a future beacon, and immediately opens the next cycle. Allocation processing follows a separate eligible finalization. Show these stages separately. The first 100 positions are double-weighted under the protocol specification, and each mint record is selected at most once. One wallet can have multiple selected records.
 
-Make the zero purchase value and gas cost of positions 10, 100, 200, 300 and 400 clear in every collection cycle. If FOSNFT cannot fund a free contribution, disclose the funding block rather than inviting an ordinary paid mint. A keeper gas shortage affects automatic submission and can be covered by another caller; it does not fund free positions.
+Make the zero purchase value and gas cost of positions 10, 100, 200, 300 and 400 clear in every collection cycle. If `FOSNFTV3` cannot fund a free contribution, disclose the funding block rather than inviting an ordinary paid mint. A keeper gas shortage affects automatic submission and can be covered by another caller; it does not fund free positions.
 
 Show the seven-day refund eligibility and terminal state. A refund returns each position's contribution, not its admin fee or gas. Failed direct transfers remain visible as claimable liabilities. Finalized and refunded cycles are mutually exclusive.
 
@@ -857,7 +697,7 @@ Measure closure-to-beacon, beacon-to-finalization, caller type, gas usage, trans
 
 # Governance, Risks, and Eligibility
 
-Supported owner powers, stored cycle settings, and deployment-fixed values must be distinguished. Referral prices and split rates are configurable. Verify registry permissions, manual issuance, read interfaces, and revocation must be checked against the verified ABI separately from the current certifyFromContract integrations. ProcessorV2 fixes the beacon public key and seven-day refund delay at deployment, while cycle configuration must be read for the actual cycle. Independent audits, administrative key protections, and deployment evidence require their own published support.
+A dedicated pricing wallet updates ETH prices within the limits in this paper. Ownership transfers in two steps, with a proposal from the current owner and acceptance by the new wallet. Verify permissions, manual issuance, reads, and revocation follow the deployed registry ABI. `ProcessorV3` fixes the beacon public key and seven-day refund delay at deployment. Stored settings govern each cycle. The growth campaign locks admin wallets, free positions, and collection configuration for its duration.
 
 Users face contract, wallet, network, public-beacon availability, service-operation, ETH volatility, and regulatory risks. An informational interface does not guarantee contract correctness, transaction completion, allocations, resale liquidity, or financial returns. Funds enter contracts and remain subject to their accounting and state transitions.
 
@@ -868,14 +708,14 @@ The project access policy requires age 18 or older and excludes the United State
 | Event | Documented behavior |
 | :--- | :--- |
 | Ordinary mint has incorrect value | Contract exact-price checks reject it |
-| Free position has insufficient funding | Mint cannot advance until FOSNFT is funded; ordinary paid value cannot bypass it |
+| Free position has insufficient funding | Mint cannot advance until FOSNFTV3 is funded; ordinary paid value cannot bypass it |
 | Future beacon is not published | Cycle remains pending; later delivery can retry |
 | Invalid or early signature | On-chain verification/time checks reject finalization |
 | Keeper stops or lacks gas | Another caller can submit the same eligible signature and pay its own gas |
 | Caller loses a finalization race | Refresh terminal state; an already submitted stale transaction may revert and consume gas |
 | Closed cycle remains unfinalized for seven days | Anyone can explicitly request contribution refunds under the contract checks |
 | Refund races with finalization | First valid confirmed terminal transition governs; the incompatible operation is rejected |
-| Recipient rejects ETH | Liability remains recorded for claim() |
+| Recipient rejects ETH | Cycle liabilities remain recorded for `claim()`. Growth campaign liabilities remain assigned to the original recipient, who can withdraw. Anyone can retry sending to that recipient. |
 | Referral registration has no referrer | Full initial or upgrade payment is the administrative allocation; this does not mean a transfer to one wallet |
 | Authenticity registration is revoked | Record existence does not establish current validity; consult the verified registry read interface |
 
@@ -884,14 +724,14 @@ The project access policy requires age 18 or older and excludes the United State
 | Term | Meaning |
 | :--- | :--- |
 | Cycle | Collection-scoped mint records with stored configuration and independent completion state |
-| drand evmnet | Public threshold-BLS beacon used by the supplied ProcessorV2 configuration |
+| drand evmnet | Public threshold-BLS beacon used by `ProcessorV3` |
 | Beacon commitment | Future drand round stored when a cycle closes |
 | Finalization | Public submission and verification of the eligible signature followed by selection and allocations |
 | Weight | Number of selection entries assigned to a mint record; the first 100 have two entries each and the other 400 have one, giving 600 weighted entries; all copies of a selected record are removed so each record is selected at most once |
-| Free position | Zero purchase value for the user, gas still applies, and FOSNFT supplies the full contribution |
+| Free position | Zero purchase value for the user, gas still applies, and FOSNFTV3 supplies the full contribution |
 | Contribution refund | Terminal return of per-position pool funding after the seven-day eligibility delay |
 | Deferred claim | Recorded ETH liability after a direct transfer fails |
-| Verify registration | Current FOSNFT and Referral integrations call certifyFromContract to record authenticity without a second NFT; manual issuance requires separate ABI verification |
+| Verify registration | `FOSNFTV3` and `ReferralV3` call `certifyFromContract` to record authenticity without a second NFT; manual issuance requires separate ABI verification |
 
 # References
 
